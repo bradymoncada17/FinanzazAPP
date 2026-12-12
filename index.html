@@ -852,6 +852,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
       <div><div class="brand-name">FinanzApp</div><div class="brand-pro">PRO</div></div>
     </a>
     <button class="btn d-lg-none" style="color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:4px 9px" id="sidebarToggleBtn"><i class="bi bi-list fs-5"></i></button>
+    <button type="button" class="fa-nav-space d-lg-none" data-space-trigger onclick="FinanceSpaces.show()" aria-label="Cambiar de espacio financiero"><i class="bi bi-grid"></i></button>
     <div class="saldo-chips ms-3 d-none d-lg-flex">
       <div class="saldo-chip chip-libre"><i class="bi bi-wallet-fill"></i><span style="opacity:.7;font-size:10px">Libre:</span><span class="chip-val" id="chipLibre">$0</span></div>
       <div class="chip-sep"></div>
@@ -865,6 +866,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
     </div>
     <div class="d-none d-lg-flex align-items-center gap-2 ms-auto">
       <div class="fp-date-chip"><i class="bi bi-calendar3"></i><span id="navDate">--</span></div>
+      <button type="button" class="fa-nav-space d-none d-lg-inline-flex" data-space-trigger onclick="FinanceSpaces.show()"><i class="bi bi-grid"></i><span class="fa-nav-space-name">Mis finanzas</span></button>
       
       <!-- PERFIL DE USUARIO -->
       <div id="userProfileNav" class="d-none align-items-center gap-2 px-2 py-1" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:50px;margin-left:8px">
@@ -945,6 +947,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
       <ul class="sidebar-menu">
         <li><a class="sidebar-link active" id="nav-dashboard" data-view="dashboard" onclick="navigateTo('dashboard');return false" href="#"><div class="link-icon"><i class="bi bi-grid-1x2-fill"></i></div><span>Dashboard</span></a></li>
         <li><a class="sidebar-link" id="nav-transactions" data-view="transactions" onclick="navigateTo('transactions');return false" href="#"><div class="link-icon"><i class="bi bi-arrow-left-right"></i></div><span>Transacciones</span><span class="fp-badge-count" id="badgeTx">0</span></a></li>
+        <li><a class="sidebar-link" id="nav-chat" data-view="chat" onclick="navigateTo('chat');return false" href="#"><div class="link-icon" style="background:rgba(20,130,112,.18)!important;color:#7fd6bb"><i class="bi bi-chat-dots-fill"></i></div><span>Asistente financiero</span></a></li>
       </ul>
       <div class="nav-section-label mt-3">Finanzas</div>
       <ul class="sidebar-menu">
@@ -953,6 +956,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
         <li><a class="sidebar-link" id="nav-prestamos" data-view="prestamos" onclick="navigateTo('prestamos');return false" href="#"><div class="link-icon" style="background:rgba(8,145,178,.15)!important;color:#22d3ee"><i class="bi bi-cash-coin"></i></div><span>Préstamos</span><span class="fp-badge-count" id="badgePrestamos">0</span></a></li>
         <li><a class="sidebar-link" id="nav-clientes" data-view="clientes" onclick="navigateTo('clientes');return false" href="#"><div class="link-icon" style="background:rgba(124,58,237,.15)!important;color:#a78bfa"><i class="bi bi-people-fill"></i></div><span>Clientes</span><span class="fp-badge-count" id="badgeClientes">0</span></a></li>
         <li><a class="sidebar-link" id="nav-savings" data-view="savings" onclick="navigateTo('savings');return false" href="#"><div class="link-icon icon-gold"><i class="bi bi-piggy-bank-fill"></i></div><span>Ahorros</span></a></li>
+        <li><a class="sidebar-link" id="nav-facturero" data-view="facturero" onclick="navigateTo('facturero');return false" href="#"><div class="link-icon" style="background:rgba(185,135,69,.18)!important;color:#d6b47e"><i class="bi bi-receipt-cutoff"></i></div><span>Facturero</span></a></li>
         <li><a class="sidebar-link" id="nav-historial" data-view="historial" onclick="navigateTo('historial');return false" href="#"><div class="link-icon icon-violet"><i class="bi bi-clock-history"></i></div><span>Historial</span></a></li>
       </ul>
       <div class="nav-section-label mt-3">Ajustes</div>
@@ -1377,6 +1381,59 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
         </div>
       </div>
     </div>
+
+    <!-- ASISTENTE FINANCIERO GUIADO -->
+    <section id="view-chat" class="fp-view d-none">
+      <div class="fp-page-header">
+        <div><div class="page-eyebrow"><i class="bi bi-chat-dots-fill"></i> Asistente financiero</div><h1 class="page-title">Tu finanza, <span class="title-accent">en conversación</span></h1><p class="page-sub">Consulta o gestiona los apartados de este espacio. El asistente pedirá los datos que falten y confirmará antes de guardar.</p></div>
+        <button type="button" class="btn fp-btn-ghost fp-btn-sm" id="assistantClear"><i class="bi bi-trash3"></i> Limpiar chat</button>
+      </div>
+      <div class="fa-chat-shell">
+        <section class="fa-chat-card" aria-label="Chat financiero">
+          <div class="fa-chat-top"><div class="fa-chat-brand"><div class="fa-chat-mark">F</div><div><strong>Asistente de FinanzApp</strong><small>Guiado · valida antes de guardar</small></div></div><div class="fa-chat-context"><i class="bi bi-wallet2"></i><span id="assistantWorkspaceLabel">Finanzas personales</span></div></div>
+          <div id="assistantMessages" class="fa-chat-messages" aria-live="polite"></div>
+          <div class="fa-chat-prompts"><button type="button" class="fa-prompt" data-chat-command="Gasté $25000 en mercado hoy">Registrar un gasto</button><button type="button" class="fa-prompt" data-chat-command="Recibí $150000 por un trabajo hoy">Registrar un ingreso</button><button type="button" class="fa-prompt" data-chat-command="Crear un ahorro">Crear un ahorro</button><button type="button" class="fa-prompt" data-chat-command="Mostrar mis ahorros">Consultar mis ahorros</button></div>
+          <form id="assistantForm" class="fa-chat-form"><textarea id="assistantInput" placeholder="Escribe una instrucción financiera…" aria-label="Escribe tu mensaje" required></textarea><button class="fa-chat-send" type="submit" aria-label="Enviar mensaje"><i class="bi bi-send-fill"></i></button></form>
+          <p class="fa-chat-note">Antes de aplicar cambios se mostrará un resumen para confirmar. Las eliminaciones también requieren confirmación. El asistente opera solo en el espacio seleccionado.</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- FACTURERO PERSONAL -->
+    <section id="view-facturero" class="fp-view d-none">
+      <div class="fp-page-header"><div><div class="page-eyebrow"><i class="bi bi-receipt-cutoff"></i> Comprobantes personales</div><h1 class="page-title">Facturero <span class="title-accent">personal</span></h1><p class="page-sub">Administra productos y servicios, prepara comprobantes e imprímelos o guárdalos como PDF.</p></div><span class="fa-pill"><i class="bi bi-shield-check me-1"></i>Datos aislados por finanza</span></div>
+      <div class="fa-billing-hint mb-3"><i class="bi bi-info-circle me-1"></i> Estos son comprobantes personales imprimibles; no son facturas electrónicas fiscales certificadas ni sustituyen las obligaciones tributarias aplicables.</div>
+      <div class="fa-billing-tabs" role="tablist" aria-label="Apartados del Facturero">
+        <button type="button" class="fa-billing-tab active" data-fa-tab="create"><i class="bi bi-file-earmark-plus"></i> Crear comprobante</button>
+        <button type="button" class="fa-billing-tab" data-fa-tab="catalog"><i class="bi bi-box-seam"></i> Productos y servicios</button>
+        <button type="button" class="fa-billing-tab" data-fa-tab="history"><i class="bi bi-clock-history"></i> Historial</button>
+        <button type="button" class="fa-billing-tab" data-fa-tab="profile"><i class="bi bi-person-vcard"></i> Datos del emisor</button>
+      </div>
+
+      <section id="fa-tab-create" class="fa-tab-panel fa-billing-panel">
+        <div class="fp-card"><div class="fp-card-header"><div class="fp-card-title"><i class="bi bi-file-earmark-text" style="color:var(--fp-primary)"></i> Nuevo comprobante</div></div><div class="fp-card-body">
+          <form id="invoiceClientForm">
+            <div class="row g-3 mb-3"><div class="col-md-6"><label class="fp-label" for="invoiceClient">Nombre del cliente *</label><input id="invoiceClient" class="form-control fa-control" required maxlength="140" placeholder="Nombre o razón personal"/></div><div class="col-md-6"><label class="fp-label" for="invoiceClientDocument">Documento</label><input id="invoiceClientDocument" class="form-control fa-control" maxlength="80" placeholder="Opcional"/></div><div class="col-md-6"><label class="fp-label" for="invoiceClientAddress">Dirección</label><input id="invoiceClientAddress" class="form-control fa-control" maxlength="180" placeholder="Opcional"/></div><div class="col-md-6"><label class="fp-label" for="invoiceClientPhone">Teléfono</label><input id="invoiceClientPhone" class="form-control fa-control" maxlength="50" placeholder="Opcional"/></div><div class="col-md-4"><label class="fp-label" for="invoiceDate">Fecha *</label><input id="invoiceDate" type="date" class="form-control fa-control" required/></div><div class="col-md-4"><label class="fp-label" for="invoiceTax">Impuesto (%)</label><input id="invoiceTax" type="number" class="form-control fa-control" min="0" max="100" step="0.01" value="0"/></div></div>
+            <div class="d-flex justify-content-between align-items-center mb-2"><label class="fp-label mb-0">Productos o servicios</label><button type="button" class="btn fp-btn-ghost fp-btn-sm" id="invoiceAddLine"><i class="bi bi-plus-lg"></i> Agregar línea</button></div>
+            <div class="table-responsive"><table class="fp-table fa-invoice-lines"><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th><th></th></tr></thead><tbody id="invoiceLineRows"></tbody></table></div>
+            <div class="fa-invoice-total"><span>Total del comprobante</span><strong id="invoiceTotal">$0</strong></div>
+            <div class="mb-3"><label class="fp-label" for="invoiceNotes">Nota</label><textarea id="invoiceNotes" class="form-control fa-control" rows="2" maxlength="500" placeholder="Nota opcional para el cliente"></textarea></div>
+            <div class="d-flex justify-content-end"><button type="submit" class="btn fp-btn-primary"><i class="bi bi-printer"></i> Guardar e imprimir</button></div>
+          </form>
+        </div></div>
+      </section>
+
+      <section id="fa-tab-catalog" class="fa-tab-panel fa-billing-panel d-none">
+        <div class="row g-3"><div class="col-xl-4"><div class="fp-card h-100"><div class="fp-card-header"><div class="fp-card-title"><i class="bi bi-plus-square" style="color:var(--fp-primary)"></i> Catálogo</div></div><div class="fp-card-body"><form id="catalogForm"><input type="hidden" id="catalogItemId"/><div class="mb-3"><label class="fp-label" for="catalogName">Nombre *</label><input id="catalogName" class="form-control fa-control" required maxlength="120" placeholder="Ej. Diseño de logotipo"/></div><div class="mb-3"><label class="fp-label" for="catalogKind">Tipo *</label><select id="catalogKind" class="form-select fa-control"><option value="producto">Producto</option><option value="servicio">Servicio</option></select></div><div class="mb-3"><label class="fp-label" for="catalogPrice">Precio unitario *</label><input id="catalogPrice" type="number" class="form-control fa-control" min="0" step="1" required placeholder="0"/></div><div class="mb-3"><label class="fp-label" for="catalogDescription">Descripción</label><textarea id="catalogDescription" class="form-control fa-control" rows="3" maxlength="300" placeholder="Opcional"></textarea></div><button id="catalogSaveButton" type="submit" class="btn fp-btn-primary w-100">Añadir al catálogo</button></form></div></div></div>
+          <div class="col-xl-8"><div class="fp-card"><div class="fp-card-header"><div class="fp-card-title"><i class="bi bi-box-seam" style="color:var(--fp-gold)"></i> Productos y servicios</div></div><div class="table-responsive"><table class="fp-table"><thead><tr><th>Nombre</th><th>Tipo</th><th>Precio</th><th>Descripción</th><th>Acciones</th></tr></thead><tbody id="billingCatalogRows"></tbody></table></div></div></div>
+        </div>
+      </section>
+
+      <section id="fa-tab-history" class="fa-tab-panel fa-billing-panel d-none"><div class="fp-card"><div class="fp-card-header"><div class="fp-card-title"><i class="bi bi-clock-history" style="color:var(--fp-primary)"></i> Comprobantes emitidos</div></div><div class="table-responsive"><table class="fp-table"><thead><tr><th>Número</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="billingInvoiceRows"></tbody></table></div></div></section>
+
+      <section id="fa-tab-profile" class="fa-tab-panel fa-billing-panel d-none"><div class="fp-card"><div class="fp-card-header"><div class="fp-card-title"><i class="bi bi-person-vcard" style="color:var(--fp-primary)"></i> Datos del emisor</div></div><div class="fp-card-body"><p class="text-muted small">Estos datos se guardan dentro de esta finanza y aparecerán en los nuevos comprobantes.</p><form id="invoiceProfileForm"><div class="row g-3"><div class="col-md-6"><label class="fp-label" for="issuerName">Nombre del emisor *</label><input id="issuerName" class="form-control fa-control" required maxlength="140"/></div><div class="col-md-6"><label class="fp-label" for="issuerDocument">Documento</label><input id="issuerDocument" class="form-control fa-control" maxlength="80"/></div><div class="col-md-6"><label class="fp-label" for="issuerAddress">Dirección</label><input id="issuerAddress" class="form-control fa-control" maxlength="180"/></div><div class="col-md-6"><label class="fp-label" for="issuerPhone">Teléfono</label><input id="issuerPhone" class="form-control fa-control" maxlength="50"/></div><div class="col-md-6"><label class="fp-label" for="issuerEmail">Correo electrónico</label><input id="issuerEmail" type="email" class="form-control fa-control" maxlength="254"/></div></div><button type="submit" class="btn fp-btn-primary mt-3"><i class="bi bi-check-lg"></i> Guardar datos del emisor</button></form></div></div></section>
+      <div id="invoicePrintArea" aria-hidden="true"></div>
+    </section>
 
   </main>
 </div>
@@ -2029,7 +2086,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
 // ══════════════════════════════════════════════════════
 //  STORAGE (Integrado con sincronización en la nube)
 // ══════════════════════════════════════════════════════
-var KEYS={TX:'fp_tx',DEBTS:'fp_debts',SAV:'fp_sav',CLIENTS:'fp_clients',INIT:'fp_init',CATS_DATA:'fp_categories',GIST_TOKEN:'fp_gt',GIST_ID:'fp_gi',SYNC_DATE:'fp_sd',CONCEPTOS:'fp_conceptos',LAST_VIEW:'fp_last_view'};
+var KEYS={TX:'fp_tx',DEBTS:'fp_debts',SAV:'fp_sav',CLIENTS:'fp_clients',INIT:'fp_init',CATS_DATA:'fp_categories',CATS_INC:'fp_cats_inc',CATS_EXP:'fp_cats_exp',GIST_TOKEN:'fp_gt',GIST_ID:'fp_gi',SYNC_DATE:'fp_sd',CONCEPTOS:'fp_conceptos',LAST_VIEW:'fp_last_view'};
 
 function getUID() {
   var mode = localStorage.getItem('fp_user_mode');
@@ -2560,7 +2617,7 @@ document.addEventListener('DOMContentLoaded',function(){
 // ══════════════════════════════════════════════════════
 //  NAVEGACIÓN
 // ══════════════════════════════════════════════════════
-var _FP_VIEWS=['dashboard','transactions','debts','tarjetas','prestamos','clientes','savings','historial','categorias','config','about'];
+var _FP_VIEWS=['dashboard','transactions','debts','tarjetas','prestamos','clientes','savings','historial','categorias','chat','facturero','config','about'];
 function getRestoreView(){
   try{
     var v=localStorage.getItem(getK(KEYS.LAST_VIEW));
@@ -2577,7 +2634,7 @@ function restoreScrollAfterLoad(){
   },120);
 }
 function navigateTo(view){
-  ['dashboard','transactions','debts','tarjetas','prestamos','clientes','savings','historial','categorias','config','about'].forEach(function(v){var el=document.getElementById('view-'+v);if(el)el.classList.toggle('d-none',v!==view);});
+  ['dashboard','transactions','debts','tarjetas','prestamos','clientes','savings','historial','categorias','chat','facturero','config','about'].forEach(function(v){var el=document.getElementById('view-'+v);if(el)el.classList.toggle('d-none',v!==view);});
   document.querySelectorAll('.sidebar-link').forEach(function(l){l.classList.toggle('active',l.dataset.view===view||l.id==='nav-'+view);});
   State.currentView=view;closeSidebar();
   try{localStorage.setItem(getK(KEYS.LAST_VIEW),view);}catch(e){}
@@ -2590,6 +2647,7 @@ function navigateTo(view){
   if(view==='savings')renderSavings();
   if(view==='historial')initHistorial();
   if(view==='categorias')renderCategorias();
+  if(view==='facturero'&&window.FinanzAssistant)window.FinanzAssistant.renderFacturero();
   if(view==='config') loadGistConfigToUI();
   if(view==='about')renderAbout();
 }
@@ -6769,5 +6827,7 @@ function clearAllData(){if(!confirm('¿Borrar TODOS los datos?'))return;if(!conf
 function showToast(msg,type){type=type||'success';var icons={success:'check-circle-fill',danger:'x-circle-fill',warning:'exclamation-triangle-fill',info:'info-circle-fill'};var colors={success:'var(--fp-success)',danger:'var(--fp-danger)',warning:'var(--fp-gold)',info:'var(--fp-primary)'};var titles={success:'Éxito',danger:'Error',warning:'Aviso',info:'Info'};var id='t'+Date.now();var html='<div id="'+id+'" class="fp-toast show mb-2"><div class="toast-header border-0" style="background:transparent"><i class="bi bi-'+icons[type]+' me-2" style="color:'+colors[type]+'"></i><strong class="me-auto" style="font-size:12px;color:'+colors[type]+'">'+titles[type]+'</strong><button class="btn-close btn-close-sm" onclick="document.getElementById(\''+id+'\')&&document.getElementById(\''+id+'\').remove()"></button></div><div class="toast-body">'+esc(msg)+'</div></div>';var stack=document.getElementById('toastStack');if(stack)stack.insertAdjacentHTML('beforeend',html);setTimeout(function(){var el=document.getElementById(id);if(el)el.remove();},4500);}
 </script>
 <script src="./local-auth.js"></script>
+<script src="./finance-workspaces.js"></script>
+<script src="./finance-assistant.js"></script>
 </body>
 </html>

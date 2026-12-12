@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finanzapp-v3-dual-auth';
+const CACHE_NAME = 'finanzapp-v4-finance-spaces';
 const CACHE_PREFIX = 'finanzapp-';
 const ASSETS = [
   './',
@@ -9,6 +9,8 @@ const ASSETS = [
   './styles.css',
   './premium-ui.css',
   './local-auth.js',
+  './finance-workspaces.js',
+  './finance-assistant.js',
   './manifest.json'
 ];
 
