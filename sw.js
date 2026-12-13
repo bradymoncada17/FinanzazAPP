@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finanzapp-v6-sync-safe-mobile-20261213';
+const CACHE_NAME = 'finanzapp-v7-premium-ui-20261213';
 const CACHE_PREFIX = 'finanzapp-';
 const ASSETS = [
   './',
