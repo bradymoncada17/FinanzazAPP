@@ -1,0 +1,76 @@
+name: Deploy FinanzApp to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finanzapp-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Package static frontend only
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          mkdir -p dist/icons
+          cp index.html manifest.json dist/
+          shopt -s nullglob
+          frontend_assets=( *.js *.css )
+          if ((${#frontend_assets[@]} == 0)); then
+            echo "No frontend JavaScript or CSS files were found." >&2
+            exit 1
+          fi
+          cp "${frontend_assets[@]}" dist/
+          cp -a icons/. dist/icons/
+          touch dist/.nojekyll
+
+          for file in \
+            index.html app.js financeService.js runtime-config.js styles.css \
+            premium-ui.css local-auth.js finance-workspaces.js \
+            finance-assistant.js sync-safety.js manifest.json sw.js \
+            icons/finanzapp-icon-32-v2.png icons/finanzapp-icon-180-v2.png \
+            icons/finanzapp-icon-192-v2.png icons/finanzapp-icon-512-v2.png; do
+            test -s "dist/$file" || { echo "Missing or empty frontend asset: $file" >&2; exit 1; }
+          done
+
+          echo "Packaged $(find dist -type f | wc -l) static files; Docker/API/docs are not included in the Pages artifact."
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static site artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy static site
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          timeout: 600000
