@@ -7,6 +7,7 @@
   const UID_KEY = 'fp_user_uid';
   const INTENT_KEY = 'fp_auth_intent';
   const NAME_KEY = 'fp_user_display_name';
+  const REQUEST_TIMEOUT_MS = 12000;
   let initialized = false;
 
   function localAvailable() {
@@ -67,7 +68,7 @@
     docker.forEach((button) => button.classList.toggle('d-none', available));
   }
 
-  function openMode(mode) {
+  async function openMode(mode) {
     const target = mode === 'local' ? 'local' : 'online';
     if (target === 'local' && !localAvailable()) {
       setPanel('chooser');
@@ -76,6 +77,7 @@
       }
       return;
     }
+    const hadLocalSession = target === 'local' && localStorage.getItem(MODE_KEY) === 'local';
     localStorage.setItem(INTENT_KEY, target);
     setPanel(target);
     if (target === 'local') {
@@ -92,6 +94,11 @@
       const kicker = document.getElementById('localAuthKicker');
       if (heading) heading.textContent = 'Accede a tu espacio';
       if (kicker) kicker.textContent = 'Cuenta local · SQL Server';
+      if (hadLocalSession) {
+        setMessage('Comprobando la sesión local guardada…');
+        const restored = await restoreSession();
+        if (restored) return;
+      }
       window.setTimeout(() => document.getElementById('localEmail')?.focus(), 80);
     }
   }
@@ -122,23 +129,31 @@
   }
 
   async function request(path, payload) {
-    const response = await fetch(API + path, {
-      method: payload ? 'POST' : 'GET',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: payload ? { 'Content-Type': 'application/json' } : undefined,
-      body: payload ? JSON.stringify(payload) : undefined
-    });
-    let result = {};
-    try { result = await response.json(); } catch (error) { /* el servidor pudo responder HTML si la API no existe */ }
-    if (!response.ok) {
-      const error = new Error(result.error || (response.status === 401
-        ? 'Correo o contraseña incorrectos.'
-        : 'No se pudo completar la solicitud.'));
-      error.status = response.status;
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
+    try {
+      const response = await fetch(API + path, {
+        method: payload ? 'POST' : 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+        body: payload ? JSON.stringify(payload) : undefined,
+        signal: controller ? controller.signal : undefined
+      });
+      let result = {};
+      try { result = await response.json(); } catch (error) { /* la API pudo responder HTML si no existe */ }
+      if (!response.ok) {
+        const error = new Error(result.error || (response.status === 401
+          ? 'Correo o contraseña incorrectos.'
+          : 'No se pudo completar la solicitud.'));
+        error.status = response.status;
+        throw error;
+      }
+      return result;
+    } catch (error) {
+      if (error && error.name === 'AbortError') throw new Error('La conexión con Docker tardó demasiado. Comprueba que los contenedores estén activos.');
       throw error;
-    }
-    return result;
+    } finally { if (timer) window.clearTimeout(timer); }
   }
 
   function rememberUser(user) {
@@ -217,6 +232,10 @@
         await enterLocalSession(result.user);
         return true;
       }
+      setPanel('local');
+      document.getElementById('view-login')?.classList.remove('d-none');
+      document.body.classList.remove('is-loading');
+      return false;
     } catch (error) {
       if (error.status === 401) {
         if (localStorage.getItem(MODE_KEY) === 'local') {
@@ -241,7 +260,8 @@
       const intent = localStorage.getItem(INTENT_KEY);
       if (intent === 'local') {
         setPanel('local');
-        setMessage('No se pudo conectar con la API. Comprueba que los contenedores Docker estén activos.');
+        const timedOut = error && /tardó demasiado/i.test(error.message || '');
+        setMessage(timedOut ? error.message : 'No se pudo conectar con la API. Comprueba que los contenedores Docker estén activos.');
       } else {
         setPanel('chooser');
       }

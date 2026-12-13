@@ -1385,7 +1385,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
   </main>
 </div>
 
-<button class="fp-fab d-lg-none" onclick="handleFab()"><i class="bi bi-plus-lg"></i></button>
+<button class="fp-fab d-lg-none" id="financeQuickAdd" type="button" onclick="handleFab()" aria-label="Añadir movimiento" title="Añadir movimiento"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
 
 <!-- MODAL TRANSACCIÓN -->
 <div class="modal fade fp-modal" id="modalTx" tabindex="-1">
@@ -2552,6 +2552,7 @@ function navigateTo(view){
   ['dashboard','transactions','debts','tarjetas','prestamos','clientes','savings','historial','categorias','chat','facturero','config','about'].forEach(function(v){var el=document.getElementById('view-'+v);if(el)el.classList.toggle('d-none',v!==view);});
   document.querySelectorAll('.sidebar-link').forEach(function(l){l.classList.toggle('active',l.dataset.view===view||l.id==='nav-'+view);});
   State.currentView=view;closeSidebar();
+  updateFabForView(view);
   try{localStorage.setItem(getK(KEYS.LAST_VIEW),view);}catch(e){}
   if(view==='dashboard')renderDashboard();
   if(view==='transactions')renderTransactions();
@@ -6184,12 +6185,14 @@ function isSqlServerLocalMode() {
 }
 
 var _authObserverStarted = false;
+var _firebaseInitAttempts = 0;
+var _startupChoiceInitialized = false;
 function initFirebase() {
-  if (window.LocalAuthUI) window.LocalAuthUI.init();
-  var restoreLocal = Promise.resolve(false);
-  if (isSqlServerDockerMode() && window.LocalAuthUI) {
-    restoreLocal = window.LocalAuthUI.restoreSession();
+  if (!_startupChoiceInitialized) {
+    localStorage.setItem('fp_auth_intent', 'choose');
+    _startupChoiceInitialized = true;
   }
+  if (window.LocalAuthUI) window.LocalAuthUI.init();
   if (typeof firebase !== 'undefined' && firebaseConfig.apiKey !== "TU_API_KEY") {
     try {
       if (!firebase.apps.length) {
@@ -6202,19 +6205,26 @@ function initFirebase() {
           console.warn('Persistencia offline no disponible:', err.code);
         });
       }
+      var observerFallback=setTimeout(function(){setupAuthObserver();},4000);
       firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)
-        .then(function () { return restoreLocal; })
-        .then(function () { setupAuthObserver(); })
+        .then(function () { clearTimeout(observerFallback); setupAuthObserver(); })
         .catch(function (e) {
           console.warn('[Auth] setPersistence:', e);
-          restoreLocal.then(function () { setupAuthObserver(); });
+          clearTimeout(observerFallback);
+          setupAuthObserver();
         });
     } catch (e) {
       console.error("Error al inicializar Firebase:", e);
-      if (isSqlServerDockerMode() && window.LocalAuthUI) window.LocalAuthUI.restoreSession();
+      if (window.LocalAuthUI) window.LocalAuthUI.showChooser();
+      document.getElementById('view-login').classList.remove('d-none');
+      document.body.classList.remove('is-loading');
     }
-  } else if (!isSqlServerDockerMode()) {
+  } else if (!isSqlServerDockerMode() && _firebaseInitAttempts++ < 8) {
     setTimeout(initFirebase, 1000);
+  } else {
+    if (window.LocalAuthUI) window.LocalAuthUI.showChooser();
+    document.getElementById('view-login').classList.remove('d-none');
+    document.body.classList.remove('is-loading');
   }
 }
 
@@ -6273,24 +6283,29 @@ var _saveThrottle = null;
 var _sqlServerLoading = false;
 
 async function saveToSqlServerNow(keepalive) {
-  var response = await fetch('/api/data/all', {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ payload: buildSyncPayload() }),
-    keepalive: Boolean(keepalive)
-  });
-  if (!response.ok) throw new Error('API SQL Server respondió HTTP ' + response.status);
-  return response.json();
+  var controller = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = controller ? setTimeout(function(){controller.abort();},12000) : null;
+  try {
+    var response = await fetch('/api/data/all', {
+      method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payload: buildSyncPayload() }), keepalive: Boolean(keepalive),
+      signal: controller ? controller.signal : undefined
+    });
+    if (!response.ok) throw new Error('API SQL Server respondió HTTP ' + response.status);
+    return await response.json();
+  } finally { if (timer) clearTimeout(timer); }
 }
 
 async function loadFromSqlServer(uid, callback) {
   var loaded = false;
   _sqlServerLoading = true;
+  var controller = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = controller ? setTimeout(function(){controller.abort();},12000) : null;
   try {
     var response = await fetch('/api/data/all', {
       credentials: 'same-origin',
-      cache: 'no-store'
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined
     });
     if (!response.ok) throw new Error('API SQL Server respondió HTTP ' + response.status);
     var result = await response.json();
@@ -6307,6 +6322,7 @@ async function loadFromSqlServer(uid, callback) {
     initData();
     showToast('No se pudo conectar con SQL Server; se conservarán los datos locales.', 'warning');
   } finally {
+    if (timer) clearTimeout(timer);
     _sqlServerLoading = false;
     if (callback) callback(loaded);
   }
@@ -6407,7 +6423,7 @@ function flushSaveToFirestore() {
     _db.collection('users').doc(uid).set(data, { merge: true });
   } catch (e) {}
 }
-window.addEventListener('pagehide', flushSaveToFirestore);
+window.addEventListener('pagehide', function(){ if (window.flushSaveToFirestore) window.flushSaveToFirestore(); });
 
 // Cargar desde Firestore
 function loadFromFirestore(uid, callback) {
@@ -6725,7 +6741,7 @@ function updateSyncDetailStatus(){var el=document.getElementById('syncDetailStat
   if(isSqlServerLocalMode()){el.innerHTML='<div class="empty-state">Persistencia local en Microsoft SQL Server. Los datos se conservan en el volumen Docker del laboratorio; no se sincronizan automáticamente con Firestore.</div>';return;}
   var mode=localStorage.getItem('fp_user_mode');
   if(mode==='auth'&&_db){
-    el.innerHTML='<div class="d-flex flex-column gap-2"><div class="d-flex justify-content-between align-items-center p-2" style="background:var(--fp-success-lt);border-radius:8px"><span style="font-size:12.5px"><i class="bi bi-cloud-check-fill me-2 text-success"></i>Sincronización automática</span><span class="fp-badge fp-badge-green">Activa</span></div><div style="font-size:12px;color:var(--fp-text2);padding:4px 8px">Tus datos se guardan automáticamente en Firebase y están disponibles en cualquier dispositivo donde inicies sesión.</div><button class="btn fp-btn-success fp-btn-sm mt-2" onclick="loadFromFirestore(localStorage.getItem(\'fp_user_uid\'),function(){rebuildCatSelects();updateChips();navigateTo(State.currentView);showToast(\'Datos actualizados desde la nube ✓\',\'success\');})"><i class="bi bi-cloud-download me-1"></i>Forzar actualización desde nube</button></div>';
+    el.innerHTML='<div class="d-flex flex-column gap-2"><div class="d-flex justify-content-between align-items-center p-2" style="background:var(--fp-success-lt);border-radius:8px"><span style="font-size:12.5px"><i class="bi bi-cloud-check-fill me-2 text-success"></i>Sincronización automática</span><span class="fp-badge fp-badge-green">Activa</span></div><div style="font-size:12px;color:var(--fp-text2);padding:4px 8px">Tus datos se guardan automáticamente en Firebase y están disponibles en cualquier dispositivo donde inicies sesión.</div><button class="btn fp-btn-success fp-btn-sm mt-2" onclick="forceCloudRefresh()"><i class="bi bi-cloud-download me-1"></i>Forzar actualización desde nube</button></div>';
     return;
   }
   var token=getGistToken(),gid=getGistId();
@@ -6744,7 +6760,30 @@ async function loadFromGist(){var token=getGistToken(),gid=getGistId();if(!token
 // ══════════════════════════════════════════════════════
 //  MISC
 // ══════════════════════════════════════════════════════
-function handleFab(){if(State.currentView==='transactions')openTxModal();else if(State.currentView==='debts')openDebtModal();else if(State.currentView==='savings')openSavingModal();else{navigateTo('transactions');setTimeout(openTxModal,300);}}
+function updateFabForView(view){
+  var fab=document.getElementById('financeQuickAdd');if(!fab)return;
+  var labels={dashboard:'Añadir movimiento',transactions:'Nueva transacción',debts:'Nueva deuda',tarjetas:'Agregar tarjeta',prestamos:'Nuevo préstamo',clientes:'Nuevo cliente',savings:'Crear ahorro',facturero:'Crear comprobante',categorias:'Nueva categoría'};
+  var label=labels[view]||'';
+  fab.classList.toggle('d-none',!label);
+  fab.setAttribute('aria-label',label||'Añadir');
+  fab.title=label||'Añadir';
+}
+function handleFab(){
+  switch(State.currentView){
+    case 'dashboard':case 'transactions':openTxModal();break;
+    case 'debts':openDebtModal();break;
+    case 'tarjetas':openTarjetaModal();break;
+    case 'prestamos':openPrestamoModal();break;
+    case 'clientes':openClienteModal();break;
+    case 'savings':openSavingModal();break;
+    case 'categorias':openNewCatModal();break;
+    case 'facturero':
+      navigateTo('facturero');
+      setTimeout(function(){var createTab=document.querySelector('[data-fa-tab="create"]');if(createTab)createTab.click();},60);
+      break;
+    default:break;
+  }
+}
 function exportData(){var data=buildSyncPayload();var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='finanzapp-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);showToast('Exportado ✓','success');}
 function importData(e){var file=e.target.files[0];if(!file)return;var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);applySyncPayload(d);rebuildCatSelects();updateChips();showToast('Importado ✓','success');navigateTo(State.currentView);}catch(err){showToast('Error: '+err.message,'danger');};};r.readAsText(file);e.target.value='';}
 function clearAllData(){if(!confirm('¿Borrar toda la información financiera de la cuenta abierta?'))return;if(!confirm('Confirma una vez más: se eliminarán las finanzas, movimientos, clientes, facturas, ahorros y demás datos financieros. No se cerrará tu sesión.'))return;if(window.FinanceSpaces&&window.FinanceSpaces.clearAll){window.FinanceSpaces.clearAll();if(typeof saveToFirestore==='function')saveToFirestore();window.FinanceSpaces.show();showToast('Información financiera local eliminada. La sesión se conserva.','warning');return;}Object.values(KEYS).forEach(function(k){localStorage.removeItem(k);});location.reload();}
@@ -6753,6 +6792,7 @@ function showToast(msg,type){type=type||'success';var icons={success:'check-circ
 <script src="./local-auth.js"></script>
 <script src="./finance-workspaces.js"></script>
 <script src="./finance-assistant.js"></script>
+<script src="./sync-safety.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
   let reloadingForServiceWorker = false;

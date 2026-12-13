@@ -332,3 +332,133 @@ body:not(.is-loading) { background-color: var(--fp-bg); }
 }
 @media(prefers-reduced-motion:reduce){.fa-space-overlay.show,.fa-space-dialog{animation:none!important}}
 @media print{.fa-space-overlay{display:none!important}}
+
+
+/* Formularios y tarjetas: superficie limpia, foco claro y objetivos táctiles cómodos. */
+.fp-card, .kpi-card, .debt-card-compact, .saving-card, .sav-acc-card {
+  border: 1px solid rgba(20, 54, 58, .075);
+  border-radius: 18px;
+  background: linear-gradient(155deg, #fff 0%, #fbfdfb 100%);
+  box-shadow: 0 3px 10px rgba(19, 49, 53, .035), 0 15px 34px rgba(19, 49, 53, .045);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.fp-card:hover, .kpi-card:hover, .debt-card-compact:hover, .saving-card:hover {
+  border-color: rgba(15, 118, 110, .19);
+  box-shadow: 0 16px 38px rgba(19, 49, 53, .085);
+}
+.fp-card .form-label, .fp-card label, .modal-content .form-label {
+  margin-bottom: 6px;
+  color: #435b5c;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .15px;
+}
+.fp-card .form-control, .fp-card .form-select,
+.modal-content .form-control, .modal-content .form-select,
+.fp-input, .fp-select, .fa-control {
+  min-height: 43px;
+  border: 1px solid #dfe8e3;
+  border-radius: 11px;
+  color: #1d373b;
+  background-color: #fff;
+  box-shadow: 0 1px 2px rgba(20, 54, 58, .025);
+  font-size: 13px;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.fp-card textarea.form-control, .modal-content textarea.form-control { min-height: 92px; }
+.fp-card .form-control::placeholder, .modal-content .form-control::placeholder,
+.fp-input::placeholder { color: #9aa9a5; }
+.fp-card .form-control:focus, .fp-card .form-select:focus,
+.modal-content .form-control:focus, .modal-content .form-select:focus,
+.fp-input:focus, .fp-select:focus, .fa-control:focus {
+  border-color: #4b9d89;
+  outline: 0;
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, .095);
+}
+.fp-card .input-group-text, .modal-content .input-group-text {
+  border-color: #dfe8e3;
+  border-radius: 11px;
+  color: #647774;
+  background: #f5f8f6;
+}
+.modal-content {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 20px;
+  background: #fbfdfb;
+  box-shadow: 0 24px 70px rgba(8, 33, 38, .2);
+}
+.modal-header {
+  border-bottom-color: #e8efeb;
+  background: linear-gradient(120deg, #f4f8f5, #fff);
+}
+.modal-footer { border-top-color: #e8efeb; background: #fbfdfb; }
+.modal-backdrop.show { opacity: .52; backdrop-filter: blur(3px); }
+.fp-btn, .fp-btn-primary, .fp-btn-success, .fp-btn-outline {
+  min-height: 39px;
+  border-radius: 10px;
+  font-weight: 700;
+  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.fp-btn-primary:hover, .fp-btn-success:hover { transform: translateY(-1px); }
+.fp-fab {
+  min-width: 54px;
+  min-height: 54px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 19px;
+  background: linear-gradient(145deg, #168678, #0d625b);
+  box-shadow: 0 12px 26px rgba(10, 93, 82, .3), 0 3px 8px rgba(8, 34, 38, .15);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.fp-fab:hover { transform: translateY(-2px) scale(1.025); box-shadow: 0 16px 30px rgba(10, 93, 82, .34); }
+.fp-fab:focus-visible, .fp-btn:focus-visible, .fp-btn-primary:focus-visible,
+.fp-btn-success:focus-visible, .fp-btn-outline:focus-visible {
+  outline: 3px solid rgba(15, 118, 110, .24);
+  outline-offset: 3px;
+}
+.form-check-input { border-color: #b9c9c2; }
+.form-check-input:checked { border-color: #0f766e; background-color: #0f766e; }
+
+/* Espera breve y no bloqueante durante la lectura autoritativa al reabrir la app. */
+.fp-sync-hydration {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+  background: rgba(7, 22, 28, .48);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+.fp-sync-hydration[hidden] { display: none !important; }
+.fp-sync-hydration-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(370px, 100%);
+  padding: 25px 22px;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 20px;
+  color: #18353a;
+  background: linear-gradient(150deg, #fff, #f4f8f5);
+  box-shadow: 0 20px 65px rgba(4, 25, 31, .25);
+  text-align: center;
+  animation: authRise .25s ease both;
+}
+.fp-sync-hydration-card .spinner-border { width: 27px; height: 27px; color: #0f766e; }
+.fp-sync-hydration-card strong { font-size: 13px; font-weight: 800; }
+.fp-sync-hydration-card small { max-width: 290px; color: #71817d; font-size: 10px; line-height: 1.55; }
+@media (max-width: 700px) {
+  .fp-card, .kpi-card, .debt-card-compact, .saving-card, .sav-acc-card { border-radius: 16px; }
+  .fp-card .form-control, .fp-card .form-select, .modal-content .form-control,
+  .modal-content .form-select, .fp-input, .fp-select, .fa-control { min-height: 45px; font-size: 16px; }
+  .modal-dialog { margin: 10px; }
+  .modal-content { border-radius: 18px; }
+  .fp-sync-hydration-card { padding: 23px 18px; border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-card, .kpi-card, .debt-card-compact, .saving-card, .sav-acc-card,
+  .fp-btn, .fp-btn-primary, .fp-btn-success, .fp-btn-outline, .fp-fab { transition: none; }
+}

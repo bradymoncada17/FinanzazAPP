@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finanzapp-v5-mobile-invoices-pwa-20261213';
+const CACHE_NAME = 'finanzapp-v6-sync-safe-mobile-20261213';
 const CACHE_PREFIX = 'finanzapp-';
 const ASSETS = [
   './',
@@ -11,6 +11,7 @@ const ASSETS = [
   './local-auth.js',
   './finance-workspaces.js',
   './finance-assistant.js',
+  './sync-safety.js',
   './manifest.json',
   './icons/finanzapp-icon-32-v2.png',
   './icons/finanzapp-icon-180-v2.png',
@@ -39,17 +40,28 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || /(?:^|\/)api\//.test(url.pathname)) return;
 
-  event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(request);
-      if (cached) return cached;
-      const response = await fetch(request);
-      if (response && response.ok && response.type === 'basic') {
-        cache.put(request, response.clone()).catch(() => {});
+  const appCodeOrDocument = request.mode === 'navigate' || /\.(?:html|js|css|json)$/i.test(url.pathname);
+  event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
+    const cached = await cache.match(request);
+    if (appCodeOrDocument) {
+      try {
+        const fresh = await fetch(request);
+        if (fresh && fresh.ok && fresh.type === 'basic') cache.put(request, fresh.clone()).catch(() => {});
+        return fresh;
+      } catch (error) {
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          const shell = await cache.match('./index.html');
+          if (shell) return shell;
+        }
+        throw error;
       }
-      return response;
-    })
-  );
+    }
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response && response.ok && response.type === 'basic') cache.put(request, response.clone()).catch(() => {});
+    return response;
+  }));
 });
