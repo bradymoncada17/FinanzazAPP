@@ -257,3 +257,78 @@ body:not(.is-loading) { background-color: var(--fp-bg); }
 #invoicePrintArea{display:none}
 @media(max-width:768px){.fa-workspace-dock{right:10px;bottom:82px;width:min(310px,calc(100vw - 20px));max-height:34vh;padding:10px}.fa-balance-list{max-height:calc(34vh - 95px)}.fa-space-overlay{padding:10px;align-items:flex-end}.fa-space-dialog{max-height:88vh;padding:21px 17px;border-radius:22px 22px 18px 18px}.fa-space-footer{align-items:flex-start;flex-direction:column}.fa-chat-card{min-height:calc(100dvh - 230px);border-radius:18px}.fa-chat-messages{padding:14px}.fa-message{max-width:96%}.fa-chat-prompts{flex-wrap:nowrap;overflow-x:auto}.fa-chat-prompts>*{flex:0 0 auto}.fa-chat-form{padding:10px 11px calc(10px + env(safe-area-inset-bottom))}.fa-chat-context{max-width:120px}.fa-print-invoice{padding:20px}}
 @media print{body *{visibility:hidden!important}#invoicePrintArea,#invoicePrintArea *{visibility:visible!important}#invoicePrintArea{display:block!important;position:absolute!important;inset:0!important;width:100%!important;padding:0!important;background:#fff!important}.fa-print-invoice{width:100%!important;margin:0!important;padding:18mm!important;box-shadow:none!important}.fa-workspace-dock,.fa-space-overlay,.fp-navbar,.fp-sidebar,.fp-fab{display:none!important}@page{size:A4;margin:0}}
+
+/* Panel financiero global bajo demanda y optimizado para pantalla táctil. */
+.fa-space-overlay{position:fixed;inset:0;z-index:2500;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(8,22,30,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.fa-space-overlay.show{display:flex;animation:faSpaceBackdropIn .18s ease both}
+.fa-space-dialog{width:min(760px,100%);max-height:min(88vh,900px);overflow:auto;padding:clamp(20px,3vw,30px);border:1px solid rgba(255,255,255,.78);border-radius:25px;background:linear-gradient(160deg,#fff 0%,#f7faf8 100%);box-shadow:0 28px 90px rgba(3,19,27,.30);animation:faSpaceDialogIn .24s cubic-bezier(.2,.8,.2,1) both}
+.fa-space-entry{min-width:0;padding:8px;border:1px solid #e8efeb;border-radius:20px;background:rgba(248,251,249,.9)}
+.fa-space-card{align-items:flex-start;min-height:126px;padding:15px;border-color:#e2ebe5;background:#fff}
+.fa-space-card.is-current{border-color:rgba(15,118,110,.38);box-shadow:0 0 0 3px rgba(15,118,110,.06)}
+.fa-space-info{display:flex;flex-direction:column;gap:4px}
+.fa-space-info>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fa-space-primary{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:4px;padding:9px 10px;border-radius:12px;background:linear-gradient(105deg,#edf7f1,#f6faf7)}
+.fa-space-primary small{margin:0!important;color:#71877d!important;font-size:9px!important;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.fa-space-primary b{color:#086e55;font:800 15px 'JetBrains Mono',monospace;white-space:nowrap}
+.fa-space-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}
+.fa-space-metrics>span{display:flex;min-width:0;flex-direction:column;gap:3px;padding:6px 7px;border:1px solid #edf1ee;border-radius:9px;color:#7a8985;font-size:8px;font-weight:700;text-transform:uppercase}
+.fa-space-metrics strong{overflow:hidden;color:#354d48;font:700 9px 'JetBrains Mono',monospace;text-overflow:ellipsis;white-space:nowrap}
+.fa-space-enter{align-self:center;margin-left:2px;color:#74a18e;font-size:15px}
+.fa-space-actions{display:flex;justify-content:flex-end;gap:6px;padding:7px 5px 1px}
+.fa-space-actions button{padding:6px 8px;border:0;border-radius:8px;color:#75837f;background:transparent;font:700 9px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.fa-space-actions button:hover{color:#175f52;background:#eaf4ef}
+.fa-space-actions button[data-space-delete]{color:#aa5656}
+.fa-space-empty{display:grid;justify-items:center;gap:8px;padding:24px 12px;border:1px dashed #d8e5dd;border-radius:16px;color:#80908a;text-align:center;background:#f9fbfa}
+.fa-space-empty>i{color:#13816f;font-size:28px}
+.fa-space-empty strong{color:#29443e;font-size:13px}
+.fa-space-empty span{font-size:11px;line-height:1.5}
+.fa-space-footer>span{max-width:330px;line-height:1.5}
+.fa-nav-space-name{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes faSpaceBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes faSpaceDialogIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* Relaciones de cliente con comprobantes, sin perder el snapshot histórico del documento. */
+.client-detail-section-title{display:flex;align-items:center;gap:8px;color:#334b4a;font-size:12px;font-weight:800;letter-spacing:.15px}
+.client-invoice-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;margin:7px 0;padding:11px 12px;border:1px solid #e5ece8;border-radius:12px;background:#fff}
+.client-invoice-row>div{display:flex;min-width:0;flex-direction:column;gap:4px}
+.client-invoice-row strong{overflow:hidden;color:#294442;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.client-invoice-row small{color:#84918f;font-size:9px;text-transform:capitalize}
+.client-invoice-row>b{color:#176b55;font:800 11px 'JetBrains Mono',monospace;white-space:nowrap}
+.client-invoice-row .fa-icon-btn{flex:0 0 auto}
+#invoiceClientForm input[readonly]{color:#526762;background:#f2f7f4}
+.fa-pill-cancelled{color:#8a4141;background:#f9e5e5}
+@media(max-width:768px){
+  .fa-space-overlay{align-items:flex-end;padding:9px 9px max(9px,env(safe-area-inset-bottom))}
+  .fa-space-dialog{width:100%;max-height:min(88dvh,760px);padding:19px 14px max(17px,env(safe-area-inset-bottom));border-radius:23px 23px 17px 17px}
+  .fa-space-header{gap:10px;margin-bottom:14px}
+  .fa-space-header h2{font-size:23px}
+  .fa-space-header p{margin-top:7px;font-size:11px}
+  .fa-space-list{grid-template-columns:minmax(0,1fr);gap:9px}
+  .fa-space-entry{padding:6px;border-radius:16px}
+  .fa-space-card{min-height:0;gap:9px;padding:11px;border-radius:13px}
+  .fa-space-icon{width:35px;height:35px;border-radius:11px;font-size:16px}
+  .fa-space-primary{padding:7px 8px}
+  .fa-space-primary b{font-size:13px}
+  .fa-space-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .fa-space-metrics>span{padding:5px 4px;font-size:7px}
+  .fa-space-metrics strong{font-size:8px}
+  .fa-space-actions{padding-top:3px}
+  .fa-space-footer{gap:8px;margin-top:12px;padding-top:12px}
+  .fa-space-footer>span{font-size:9px}
+  .fa-nav-space{max-width:calc(100vw - 122px);padding:6px 8px}
+  .fa-nav-space-name{max-width:92px}
+  .fa-billing-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .fa-billing-tabs::-webkit-scrollbar{display:none}
+  .fa-billing-tab{flex:0 0 auto;padding:8px 10px}
+  .client-invoice-row{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px}
+  .client-invoice-row>b{grid-column:1;grid-row:2}
+  .client-invoice-row>.fa-icon-btn{grid-column:2;grid-row:1 / span 2}
+  .fa-invoice-lines{min-width:520px}
+}
+@media(max-width:380px){
+  .fa-space-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fa-space-primary{align-items:flex-start;flex-direction:column;gap:3px}
+  .fa-space-card{gap:7px;padding:9px}
+}
+@media(prefers-reduced-motion:reduce){.fa-space-overlay.show,.fa-space-dialog{animation:none!important}}
+@media print{.fa-space-overlay{display:none!important}}

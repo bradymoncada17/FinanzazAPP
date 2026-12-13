@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finanzapp-v4-finance-spaces';
+const CACHE_NAME = 'finanzapp-v5-mobile-invoices-pwa-20261213';
 const CACHE_PREFIX = 'finanzapp-';
 const ASSETS = [
   './',
@@ -11,7 +11,11 @@ const ASSETS = [
   './local-auth.js',
   './finance-workspaces.js',
   './finance-assistant.js',
-  './manifest.json'
+  './manifest.json',
+  './icons/finanzapp-icon-32-v2.png',
+  './icons/finanzapp-icon-180-v2.png',
+  './icons/finanzapp-icon-192-v2.png',
+  './icons/finanzapp-icon-512-v2.png'
 ];
 
 self.addEventListener('install', (event) => {

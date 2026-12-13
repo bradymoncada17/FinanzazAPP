@@ -160,6 +160,7 @@
   function detectAction(text) {
     const n = norm(text);
     if (/\b(cancelar|cancela|detener|olvidalo|olvida)\b/.test(n)) return 'cancel';
+    if (/\b(anula|anular)\b/.test(n) && /\b(factura|comprobante)\b/.test(n)) return 'update';
     if (/\b(elimina|eliminar|borra|borrar|quita|quitar|anula|anular)\b/.test(n)) return 'delete';
     if (/\b(cambia|cambiar|modifica|modificar|edita|editar|actualiza|actualizar|corrige|corregir)\b/.test(n)) return 'update';
     if (/\b(muestra|mostrar|ver|lista|listar|consulta|buscar|busca|resumen|cuanto|cuanta|cuantos|cuantas|abre|abrir)\b/.test(n) && !/(gaste|gasto|pague|ingresa|recibi|registra|anota)/.test(n)) return 'query';
@@ -251,11 +252,14 @@
       const fs=[];const profile=read(STORE.profile,{});
       if(!profile.name)fs.push({key:'issuerName',label:'Antes de crear el comprobante, ¿cuál es el nombre de quien lo emite?',kind:'text',required:true},{key:'issuerDocument',label:'¿Qué documento tiene el emisor? Escribe omitir si no aplica.',kind:'text',required:false},{key:'issuerAddress',label:'¿Cuál es la dirección del emisor? Escribe omitir si no aplica.',kind:'text',required:false},{key:'issuerPhone',label:'¿Cuál es el teléfono del emisor? Escribe omitir si no aplica.',kind:'text',required:false},{key:'issuerEmail',label:'¿Cuál es el correo del emisor? Escribe omitir si no aplica.',kind:'text',required:false});
       fs.push(
+      {key:'invoiceClientChoice',label:'¿A qué cliente de tu lista vinculamos el comprobante? También puedes elegir captura manual.',kind:'invoiceClientChoice',required:true},
       {key:'clientName',label:'¿A quién se emitirá el comprobante? Escribe el nombre del cliente.',kind:'text',required:true},
       {key:'clientDocument',label:'¿Qué documento tiene el cliente? Escribe omitir si no aplica.',kind:'text',required:false},
+      {key:'clientAddress',label:'¿Cuál es la dirección del cliente? Escribe omitir si no aplica.',kind:'text',required:false},
+      {key:'clientPhone',label:'¿Cuál es el teléfono del cliente? Escribe omitir si no aplica.',kind:'text',required:false},
       {key:'date',label:'¿Cuál es la fecha del comprobante?',kind:'date',required:true},
       {key:'invoiceItem',label:'¿Qué producto o servicio vas a incluir?',kind:'catalogChoice',required:true},
-      {key:'quantity',label:'¿Qué cantidad?',kind:'positiveNumber',required:true},
+      {key:'quantity',label:'¿Qué cantidad entera?',kind:'positiveInteger',required:true},
       {key:'unitPrice',label:'¿Cuál será el precio por unidad?',kind:'amount',required:true},
       {key:'taxPercent',label:'¿Qué porcentaje de impuesto quieres aplicar? Escribe 0 si no aplica.',kind:'number',required:true},
       {key:'note',label:'¿Quieres añadir una nota? Escribe omitir si no.',kind:'text',required:false}
@@ -282,6 +286,7 @@
       if (type === 'category') return categoryChoices('expense').map((x) => ({value:x,label:x}));
     }
     if (field.kind === 'clientChoice') return itemsFor('client').map((x) => ({value:x.id,label:x.nombre}));
+    if (field.kind === 'invoiceClientChoice') return [...itemsFor('client').map((x) => ({value:x.id,label:x.nombre})),{value:'__manual__',label:'Captura manual (sin ficha guardada)'}];
     if (field.kind === 'savingChoice') return itemsFor('saving').map((x) => ({value:x.id,label:x.name+' · '+formatMoney(x.currentBalance)}));
     if (field.kind === 'catalogChoice') return itemsFor('catalog').map((x) => ({value:x.id,label:`${x.name} · ${formatMoney(x.price)}`}));
     return field.choices || [];
@@ -289,7 +294,7 @@
   function fieldValue(field, input) {
     const n = norm(input);
     if (!field.required && /^(omitir|saltar|no|ninguno|ninguna|no aplica|n\/a)$/.test(n)) return {ok:true,value:''};
-    if (field.kind === 'choice' || field.kind === 'dynamicCategory' || field.kind === 'sourceName' || field.kind === 'clientChoice' || field.kind === 'catalogChoice' || field.kind === 'savingChoice') {
+    if (field.kind === 'choice' || field.kind === 'dynamicCategory' || field.kind === 'sourceName' || field.kind === 'clientChoice' || field.kind === 'invoiceClientChoice' || field.kind === 'catalogChoice' || field.kind === 'savingChoice') {
       const opts = choicesFor(field); const found = opts.find((o) => norm(o.value) === n || norm(o.label) === n);
       if (found) return {ok:true,value:found.value};
       if (!opts.length && (field.kind === 'clientChoice' || field.kind === 'catalogChoice' || field.kind === 'savingChoice')) return {ok:false,error:field.kind === 'clientChoice' ? 'Todavía no hay clientes. Crea primero el cliente desde el apartado Clientes.' : field.kind === 'catalogChoice' ? 'Todavía no hay productos o servicios. Crea uno desde Facturero → Productos y servicios.' : 'Todavía no hay cuentas de ahorro para elegir.'};
@@ -298,6 +303,7 @@
     if (field.kind === 'amount') { const v=parseAmount(input); return Number.isFinite(v) && v > 0 ? {ok:true,value:v} : {ok:false,error:'Escribe un monto mayor que cero, por ejemplo 85000.'}; }
     if (field.kind === 'number') { const v=Number(String(input).replace(',','.')); return Number.isFinite(v) && v >= 0 ? {ok:true,value:v} : {ok:false,error:'Escribe un número válido igual o mayor que cero.'}; }
     if (field.kind === 'positiveNumber') { const v=Number(String(input).replace(',','.')); return Number.isFinite(v) && v > 0 ? {ok:true,value:v} : {ok:false,error:'Escribe un número mayor que cero.'}; }
+    if (field.kind === 'positiveInteger') { const v=Number(String(input).replace(',','.')); return Number.isInteger(v) && v > 0 ? {ok:true,value:v} : {ok:false,error:'Escribe una cantidad entera mayor que cero.'}; }
     if (field.kind === 'date') { const d=parseDate(input); return d ? {ok:true,value:d} : {ok:false,error:'Escribe hoy, ayer o una fecha como 2026-12-12.'}; }
     if (field.kind === 'color') { const c=String(input).trim(); return /^#[0-9a-f]{6}$/i.test(c) ? {ok:true,value:c} : {ok:false,error:'Escribe un color hexadecimal como #177F71, o escribe omitir.'}; }
     if (field.kind === 'frequency') {
@@ -356,6 +362,13 @@
     const parsed=fieldValue(field,input);
     if(!parsed.ok){appendMessage('assistant',parsed.error);return;}
     pending.data[field.key]=parsed.value;
+    if(field.key==='invoiceClientChoice'){
+      if(parsed.value==='__manual__')pending.data.clientId='';
+      else{
+        const client=itemsFor('client').find((x)=>x.id===parsed.value);if(!client){appendMessage('assistant','Ese cliente ya no está disponible. Elige otro o usa captura manual.');return;}
+        pending.data.clientId=client.id;pending.data.clientName=client.nombre||'';pending.data.clientDocument=client.documento||'';pending.data.clientAddress=client.direccion||'';pending.data.clientPhone=client.telefono||'';
+      }
+    }
     if(field.key==='type' && parsed.value==='income') pending.data.sourceType='libre';
     pending.index++; setPending(pending); askNext();
   }
@@ -411,7 +424,7 @@
     if(entity==='invoice') {
       const item=itemsFor('catalog').find((x)=>x.id===d.invoiceItem);if(!item)throw new Error('El producto o servicio elegido ya no existe.');
       if(d.issuerName)write(STORE.profile,{name:d.issuerName,document:d.issuerDocument||'',address:d.issuerAddress||'',phone:d.issuerPhone||'',email:d.issuerEmail||''});
-      createInvoiceRecord({client:{name:d.clientName,document:d.clientDocument||'',address:'',phone:''},date:d.date,lines:[{itemId:item.id,name:item.name,kind:item.kind,quantity:Number(d.quantity),unitPrice:Number(d.unitPrice)}],taxPercent:Number(d.taxPercent)||0,notes:d.note||''});return;
+      createInvoiceRecord({clientId:d.clientId||null,client:{name:d.clientName,document:d.clientDocument||'',address:d.clientAddress||'',phone:d.clientPhone||''},date:d.date,lines:[{itemId:item.id,name:item.name,kind:item.kind,quantity:Number(d.quantity),unitPrice:Number(d.unitPrice)}],taxPercent:Number(d.taxPercent)||0,notes:d.note||''});return;
     }
     throw new Error('Ese tipo de registro todavía no tiene una acción de alta configurada.');
   }
@@ -466,8 +479,9 @@
   }
   function commitUpdate(p) {
     const rows=itemsFor(p.entity), idx=rows.findIndex((r)=>r.id===p.data.targetId);if(idx<0)throw new Error('El registro ya no existe.');
-    if(p.entity==='invoice'&&p.data.field==='status'){setInvoiceStatus(p.data.targetId,p.data.newValue);return rows[idx];}
+    if(p.entity==='invoice'&&p.data.field==='status'){if(!setInvoiceStatus(p.data.targetId,p.data.newValue))throw new Error('No se cambió el estado. Revisa el mensaje sobre posibles ingresos duplicados.');return rows[idx];}
     const row=rows[idx], field=p.data.field, val=p.data.newValue;
+    if(p.entity==='transaction'&&row.origin)throw new Error('Este movimiento está vinculado a otro registro y no se puede editar directamente. Adminístralo desde su panel de origen para conservar la conciliación.');
     if(p.entity==='invoice'&&field.startsWith('client.'))row.client.name=val;else row[field]=val;
     if(p.entity==='category'&&field==='name')itemsFor('transaction').forEach((t)=>{if(t.category===p.data.oldValue)t.category=val;});
     if(p.entity==='loan'&&['tasa','cuotas','frecuencia'].includes(field)){
@@ -480,7 +494,9 @@
   }
   function commitDelete(p) {
     const before=itemsFor(p.entity), row=before.find((r)=>r.id===p.data.targetId);if(!row)throw new Error('El registro ya no existe.');
-    if(p.entity==='invoice'&&row.incomeTransactionId)setItems('transaction',itemsFor('transaction').filter((t)=>t.id!==row.incomeTransactionId));
+    if(p.entity==='client'&&(itemsFor('invoice').some((x)=>x.clientId===row.id)||itemsFor('loan').some((x)=>x.clienteId===row.id)))throw new Error('No se puede eliminar un cliente con comprobantes o préstamos vinculados. Primero conserva o reasigna esos registros desde sus paneles.');
+    if(p.entity==='invoice'&&(row.status==='pagada'||row.status==='anulada'||row.incomeTransactionId))throw new Error('No se puede borrar un comprobante con historial de pago. Anúlalo para registrar la reversión y conservar la trazabilidad.');
+    if(p.entity==='transaction'&&row.origin)throw new Error('Este movimiento está vinculado a otro registro. Adminístralo desde su panel de origen para conservar la conciliación.');
     setItems(p.entity,before.filter((r)=>r.id!==p.data.targetId));
     if(p.entity==='saving'&&row.currentBalance>0)appendMessage('assistant','Nota: el ahorro eliminado tenía saldo. El historial de movimientos no se borra automáticamente de Transacciones.');
     if(p.entity==='invoice')renderFacturero();
@@ -556,11 +572,21 @@
     if(tbody)tbody.innerHTML=catalog.length?htmlList(catalog,(x)=>`<tr><td>${escapeHtml(x.name)}</td><td><span class="fa-pill">${x.kind==='servicio'?'Servicio':'Producto'}</span></td><td>${formatMoney(x.price)}</td><td>${escapeHtml(x.description||'—')}</td><td><button class="btn btn-sm fa-icon-btn" data-item-edit="${escapeHtml(x.id)}" title="Editar"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm fa-icon-btn text-danger" data-item-delete="${escapeHtml(x.id)}" title="Eliminar"><i class="bi bi-trash"></i></button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center py-4 text-muted">Aún no hay productos o servicios.</td></tr>';
     const sel=document.getElementById('invoiceItemSelect');
     if(sel){const previous=sel.value;sel.innerHTML='<option value="">Selecciona producto o servicio…</option>'+catalog.map((x)=>`<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)} · ${formatMoney(x.price)}</option>`).join('');if(previous)sel.value=previous;}
+    const clientSelect=document.getElementById('invoiceClientId');
+    if(clientSelect){const previous=clientSelect.value,clients=itemsFor('client');clientSelect.innerHTML='<option value="">Selecciona un cliente guardado o captura uno manualmente…</option>'+clients.map((x)=>`<option value="${escapeHtml(x.id)}">${escapeHtml(x.nombre)}${x.documento?' · '+escapeHtml(x.documento):''}</option>`).join('')+'<option value="__manual__">Capturar datos manualmente (sin vincular a Clientes)</option>';if(previous&&Array.from(clientSelect.options).some((o)=>o.value===previous))clientSelect.value=previous;}
     const invBody=document.getElementById('billingInvoiceRows');
-    if(invBody)invBody.innerHTML=invoices.length?invoices.slice().reverse().map((x)=>`<tr><td>${escapeHtml(x.number)}</td><td>${escapeHtml(x.client?.name||'—')}</td><td>${escapeHtml(x.date)}</td><td>${formatMoney(x.total)}</td><td><span class="fa-pill ${x.status==='pagada'?'fa-pill-paid':''}">${escapeHtml(x.status||'pendiente')}</span></td><td><button class="btn btn-sm fa-icon-btn" data-invoice-print="${escapeHtml(x.id)}" title="Imprimir"><i class="bi bi-printer"></i></button> ${x.status!=='pagada'?`<button class="btn btn-sm fa-icon-btn text-success" data-invoice-paid="${escapeHtml(x.id)}" title="Marcar como pagado"><i class="bi bi-check2-circle"></i></button>`:''} <button class="btn btn-sm fa-icon-btn text-danger" data-invoice-delete="${escapeHtml(x.id)}" title="Eliminar"><i class="bi bi-trash"></i></button></td></tr>`).join(''):'<tr><td colspan="6" class="text-center py-4 text-muted">Todavía no has emitido comprobantes.</td></tr>';
+    if(invBody)invBody.innerHTML=invoices.length?invoices.slice().reverse().map((x)=>`<tr><td>${escapeHtml(x.number)}</td><td>${escapeHtml(x.client?.name||'—')}${x.clientId?'<br><small class="text-muted">Vinculado a Clientes</small>':''}</td><td>${escapeHtml(x.date)}</td><td>${formatMoney(x.total)}</td><td><span class="fa-pill ${x.status==='pagada'?'fa-pill-paid':x.status==='anulada'?'fa-pill-cancelled':''}">${escapeHtml(x.status||'pendiente')}</span></td><td><button class="btn btn-sm fa-icon-btn" data-invoice-print="${escapeHtml(x.id)}" title="Imprimir"><i class="bi bi-printer"></i></button> ${x.status==='pendiente'?`<button class="btn btn-sm fa-icon-btn text-success" data-invoice-paid="${escapeHtml(x.id)}" title="Marcar como pagado"><i class="bi bi-check2-circle"></i></button><button class="btn btn-sm fa-icon-btn text-danger" data-invoice-cancel="${escapeHtml(x.id)}" title="Anular comprobante"><i class="bi bi-x-circle"></i></button><button class="btn btn-sm fa-icon-btn text-danger" data-invoice-delete="${escapeHtml(x.id)}" title="Eliminar pendiente"><i class="bi bi-trash"></i></button>`:x.status==='pagada'?`<button class="btn btn-sm fa-icon-btn text-danger" data-invoice-cancel="${escapeHtml(x.id)}" title="Anular con reversión del ingreso"><i class="bi bi-arrow-counterclockwise"></i></button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" class="text-center py-4 text-muted">Todavía no has emitido comprobantes.</td></tr>';
     ['issuerName','issuerDocument','issuerAddress','issuerPhone','issuerEmail'].forEach((id)=>{const el=document.getElementById(id);if(el)el.value=profile[id.replace('issuer','').replace(/^./,(c)=>c.toLowerCase())]||'';});
     const date=document.getElementById('invoiceDate');if(date&&!date.value)date.value=todayLocal();
+    syncInvoiceClientFields();
     ensureInvoiceLine();
+  }
+  function syncInvoiceClientFields() {
+    const select=document.getElementById('invoiceClientId');if(!select)return;
+    const client=itemsFor('client').find((x)=>x.id===select.value);
+    const manual=select.value==='__manual__';
+    const fields={invoiceClient:client?.nombre||'',invoiceClientDocument:client?.documento||'',invoiceClientAddress:client?.direccion||'',invoiceClientPhone:client?.telefono||''};
+    Object.keys(fields).forEach((id)=>{const el=document.getElementById(id);if(!el)return;el.value=client?fields[id]:'';el.readOnly=!manual;el.classList.toggle('bg-light',!manual);});
   }
   function ensureInvoiceLine() { const rows=document.getElementById('invoiceLineRows');if(rows&&!rows.children.length)addInvoiceLine(); }
   function addInvoiceLine() {
@@ -589,23 +615,29 @@
   function createInvoiceRecord(input) {
     const profile=read(STORE.profile,{});if(!profile.name)throw new Error('Completa primero el nombre de quien emite en Facturero → Datos del emisor.');
     if(!input.client?.name)throw new Error('El nombre del cliente es obligatorio.');
+    let clientSnapshot={...input.client};
+    if(input.clientId){const linked=itemsFor('client').find((x)=>x.id===input.clientId);if(!linked)throw new Error('El cliente vinculado ya no existe en esta finanza.');clientSnapshot={name:linked.nombre||'',document:linked.documento||'',address:linked.direccion||'',phone:linked.telefono||''};}
     if(!input.date)throw new Error('La fecha es obligatoria.');
-    if(!input.lines?.length||input.lines.some((x)=>!x.name||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unitPrice)||x.unitPrice<0))throw new Error('Añade al menos un producto o servicio con cantidad y precio válidos.');
-    const subtotal=input.lines.reduce((s,x)=>s+x.quantity*x.unitPrice,0), taxRate=Number(input.taxPercent)||0;if(!Number.isFinite(taxRate)||taxRate<0||taxRate>100)throw new Error('El impuesto debe estar entre 0 y 100 %.');const tax=Math.round(subtotal*taxRate/100), now=new Date().toISOString();
-    const invoice={id:window.genId(),number:invoiceNumber(),date:input.date,client:input.client,lines:input.lines,notes:input.notes||'',taxPercent:taxRate,subtotal,tax,total:subtotal+tax,status:'pendiente',profile:{...profile},createdAt:now};
+    if(!input.lines?.length||input.lines.some((x)=>!x.name||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isInteger(x.quantity)||!Number.isFinite(x.unitPrice)||x.unitPrice<0))throw new Error('Añade al menos un producto o servicio con cantidad entera y precio válidos.');
+    const subtotal=input.lines.reduce((s,x)=>s+x.quantity*x.unitPrice,0), taxRate=Number(input.taxPercent)||0;if(!Number.isFinite(subtotal)||!Number.isFinite(taxRate)||taxRate<0||taxRate>100)throw new Error('El subtotal debe ser válido y el impuesto debe estar entre 0 y 100 %.');const tax=Math.round(subtotal*taxRate/100), now=new Date().toISOString();
+    const invoice={id:window.genId(),number:invoiceNumber(),date:input.date,clientId:input.clientId||null,client:clientSnapshot,lines:input.lines,notes:input.notes||'',taxPercent:taxRate,subtotal,tax,total:subtotal+tax,status:'pendiente',profile:{...profile},createdAt:now};
     const all=read(STORE.invoices,[]);all.push(invoice);write(STORE.invoices,all);renderFacturero();return invoice;
   }
   function saveInvoiceForm(event) {
     event.preventDefault();
     const profile={name:document.getElementById('issuerName').value.trim(),document:document.getElementById('issuerDocument').value.trim(),address:document.getElementById('issuerAddress').value.trim(),phone:document.getElementById('issuerPhone').value.trim(),email:document.getElementById('issuerEmail').value.trim()};
     if(!profile.name){alert('Escribe el nombre de quien emite el comprobante.');document.getElementById('issuerName').focus();return;}
+    const selectedClient=document.getElementById('invoiceClientId').value;
+    const linkedClient=itemsFor('client').find((x)=>x.id===selectedClient);
+    if(!selectedClient){alert('Selecciona un cliente guardado o elige captura manual.');return;}
+    if(selectedClient!=='__manual__'&&!linkedClient){alert('El cliente seleccionado ya no está disponible. Actualiza la lista de Clientes.');return;}
     const client={name:document.getElementById('invoiceClient').value.trim(),document:document.getElementById('invoiceClientDocument').value.trim(),address:document.getElementById('invoiceClientAddress').value.trim(),phone:document.getElementById('invoiceClientPhone').value.trim()};
     const date=document.getElementById('invoiceDate').value, taxPercent=Number(document.getElementById('invoiceTax').value)||0, notes=document.getElementById('invoiceNotes').value.trim(), lines=lineData();
     try {
       if(!client.name)throw new Error('El nombre del cliente es obligatorio.');if(!date)throw new Error('La fecha es obligatoria.');if(!lines.length)throw new Error('Añade al menos un producto o servicio del catálogo.');
       if(lines.length!==document.querySelectorAll('.fa-invoice-line').length)throw new Error('Selecciona un producto o servicio en cada línea.');
-      write(STORE.profile,profile);const invoice=createInvoiceRecord({client,date,taxPercent,notes,lines});
-      document.getElementById('invoiceClientForm').reset();document.getElementById('invoiceDate').value=todayLocal();document.getElementById('invoiceTax').value='0';document.getElementById('invoiceLineRows').innerHTML='';ensureInvoiceLine();
+      write(STORE.profile,profile);const invoice=createInvoiceRecord({clientId:linkedClient?linkedClient.id:null,client,date,taxPercent,notes,lines});
+      document.getElementById('invoiceClientForm').reset();document.getElementById('invoiceClientId').value='';syncInvoiceClientFields();document.getElementById('invoiceDate').value=todayLocal();document.getElementById('invoiceTax').value='0';document.getElementById('invoiceLineRows').innerHTML='';ensureInvoiceLine();
       renderFacturero();printInvoice(invoice.id);
     } catch(e){alert(e.message);}
   }
@@ -617,13 +649,39 @@
     window.print();
   }
   function setInvoiceStatus(id,status) {
-    const all=read(STORE.invoices,[]), inv=all.find((x)=>x.id===id);if(!inv)return;
-    if(status==='pagada'&&!inv.incomeTransactionId){
-      const income={id:window.genId(),type:'income',description:'Pago de comprobante '+inv.number,amount:inv.total,date:todayLocal(),category:'Facturación',origin:'invoice_payment',invoiceId:inv.id};
-      addRecord('transaction',income);inv.incomeTransactionId=income.id;
+    const all=read(STORE.invoices,[]), inv=all.find((x)=>x.id===id);if(!inv)return false;
+    if(!['pagada','anulada','pendiente'].includes(status))throw new Error('Estado de comprobante no válido.');
+    if(status==='pendiente'&&(inv.status==='pagada'||inv.status==='anulada'))throw new Error('Un comprobante pagado o anulado no puede volver a pendiente. Anula el pago para conservar su historial.');
+    if(status==='anulada'&&inv.status==='anulada')return true;
+    let txs=itemsFor('transaction');
+    if(status==='pagada'){
+      if(inv.status==='anulada')throw new Error('Un comprobante anulado no se puede pagar.');
+      let matches=txs.filter((t)=>t.type==='income'&&t.origin==='invoice_payment'&&t.invoiceId===inv.id);
+      if(matches.length>1){const keep=matches[0];txs=txs.filter((t)=>t.origin!=='invoice_payment'||t.invoiceId!==inv.id||t.id===keep.id);setItems('transaction',txs);matches=[keep];}
+      let linked=matches[0];
+      if(!linked&&inv.status!=='pagada'){
+        const candidates=txs.filter((t)=>t.type==='income'&&!t.origin&&Number(t.amount)===Number(inv.total)&&(t.date===todayLocal()||t.date===inv.date));
+        if(candidates.length){
+          let candidate=candidates[0];
+          if(candidates.length>1){const menu=candidates.map((t,i)=>`${i+1}. ${t.description||'Ingreso'} · ${t.date} · ${formatMoney(t.amount)}`).join('\n');const choice=Number(window.prompt('Hay varios ingresos coincidentes. Escribe el número del ingreso que corresponde al comprobante; deja vacío para cancelar:\n'+menu));if(!Number.isInteger(choice)||choice<1||choice>candidates.length)return false;candidate=candidates[choice-1];}
+          const useExisting=window.confirm(`¿Vincular el ingreso “${candidate.description||'Ingreso'}” del ${candidate.date} por ${formatMoney(candidate.amount)} al comprobante para evitar duplicarlo?`);
+          if(!useExisting){if(window.showToast)window.showToast('No se cambió el estado para evitar un posible ingreso duplicado.','info');return false;}
+          linked=candidate;linked.origin='invoice_payment';linked.invoiceId=inv.id;linked.invoiceNumber=inv.number;setItems('transaction',txs);
+        }
+      }
+      if(!linked){linked={id:window.genId(),type:'income',description:'Pago de comprobante '+inv.number,amount:Number(inv.total),date:todayLocal(),category:'Facturación',origin:'invoice_payment',invoiceId:inv.id,invoiceNumber:inv.number};addRecord('transaction',linked);}
+      inv.incomeTransactionId=linked.id;inv.status='pagada';inv.paidAt=new Date().toISOString();
+    } else if(status==='anulada'){
+      if(inv.status==='pagada'){
+        const paid=txs.find((t)=>t.type==='income'&&t.origin==='invoice_payment'&&t.invoiceId===inv.id);
+        const reversed=txs.some((t)=>t.origin==='invoice_reversal'&&t.invoiceId===inv.id);
+        if(paid&&!reversed)addRecord('transaction',{id:window.genId(),type:'expense',description:'Reversión de pago de comprobante '+inv.number,amount:Number(paid.amount)||Number(inv.total),date:todayLocal(),category:'Facturación',origin:'invoice_reversal',invoiceId:inv.id,invoicePaymentId:paid.id});
+        inv.reversedAt=new Date().toISOString();
+      }
+      inv.status='anulada';
     }
-    if(status!=='pagada'&&inv.incomeTransactionId){setItems('transaction',itemsFor('transaction').filter((t)=>t.id!==inv.incomeTransactionId));delete inv.incomeTransactionId;}
-    inv.status=status;write(STORE.invoices,all);renderFacturero();if(window.updateChips)window.updateChips();
+    write(STORE.invoices,all);renderFacturero();if(window.updateChips)window.updateChips();if(window.renderTransactions)window.renderTransactions();if(window.renderDashboard)window.renderDashboard();
+    if(window.FinanceSpaces)window.FinanceSpaces.refresh();return true;
   }
   function renderFactureroTabs(tab) {
     document.querySelectorAll('[data-fa-tab]').forEach((b)=>b.classList.toggle('active',b.dataset.faTab===tab));
@@ -633,9 +691,10 @@
     const edit=event.target.closest('[data-item-edit]');if(edit){const id=edit.dataset.itemEdit,x=read(STORE.catalog,[]).find((z)=>z.id===id);if(!x)return;document.getElementById('catalogItemId').value=id;document.getElementById('catalogName').value=x.name;document.getElementById('catalogKind').value=x.kind;document.getElementById('catalogPrice').value=x.price;document.getElementById('catalogDescription').value=x.description||'';document.getElementById('catalogSaveButton').textContent='Guardar cambios';return;}
     const del=event.target.closest('[data-item-delete]');if(del){const id=del.dataset.itemDelete;if(!confirm('¿Eliminar este producto o servicio del catálogo?'))return;write(STORE.catalog,read(STORE.catalog,[]).filter((x)=>x.id!==id));renderFacturero();return;}
     const pr=event.target.closest('[data-invoice-print]');if(pr){printInvoice(pr.dataset.invoicePrint);return;}
-    const di=event.target.closest('[data-invoice-delete]');if(di){const id=di.dataset.invoiceDelete;if(!confirm('¿Eliminar este comprobante?'))return;const all=read(STORE.invoices,[]),inv=all.find((x)=>x.id===id);if(inv?.incomeTransactionId)setItems('transaction',itemsFor('transaction').filter((t)=>t.id!==inv.incomeTransactionId));write(STORE.invoices,all.filter((x)=>x.id!==id));renderFacturero();if(window.updateChips)window.updateChips();return;}
-    const paid=event.target.closest('[data-invoice-paid]');if(paid){setInvoiceStatus(paid.dataset.invoicePaid,'pagada');return;}
-    const pend=event.target.closest('[data-invoice-pending]');if(pend){setInvoiceStatus(pend.dataset.invoicePending,'pendiente');}
+    const di=event.target.closest('[data-invoice-delete]');if(di){const id=di.dataset.invoiceDelete;if(!confirm('¿Eliminar este comprobante pendiente?'))return;const all=read(STORE.invoices,[]),inv=all.find((x)=>x.id===id);if(!inv||inv.status!=='pendiente'||inv.incomeTransactionId){alert('Solo se pueden eliminar comprobantes pendientes sin pagos. Anula los demás para conservar el historial.');return;}write(STORE.invoices,all.filter((x)=>x.id!==id));renderFacturero();return;}
+    const paid=event.target.closest('[data-invoice-paid]');if(paid){try{setInvoiceStatus(paid.dataset.invoicePaid,'pagada');}catch(e){alert(e.message);}return;}
+    const cancel=event.target.closest('[data-invoice-cancel]');if(cancel){const inv=read(STORE.invoices,[]).find((x)=>x.id===cancel.dataset.invoiceCancel);if(!inv||!confirm(inv.status==='pagada'?'¿Anular el comprobante? Se conservará el ingreso original y se registrará una reversión.':'¿Anular este comprobante pendiente?'))return;try{setInvoiceStatus(cancel.dataset.invoiceCancel,'anulada');}catch(e){alert(e.message);}return;}
+    const pend=event.target.closest('[data-invoice-pending]');if(pend){try{setInvoiceStatus(pend.dataset.invoicePending,'pendiente');}catch(e){alert(e.message);}}
   }
   function saveCatalogForm(event) {
     event.preventDefault();const id=document.getElementById('catalogItemId').value, name=document.getElementById('catalogName').value.trim(), kind=document.getElementById('catalogKind').value, price=Number(document.getElementById('catalogPrice').value), description=document.getElementById('catalogDescription').value.trim();
@@ -651,6 +710,7 @@
     const catForm=document.getElementById('catalogForm');if(catForm)catForm.addEventListener('submit',saveCatalogForm);
     const profileForm=document.getElementById('invoiceProfileForm');if(profileForm)profileForm.addEventListener('submit',saveProfileForm);
     const invoiceForm=document.getElementById('invoiceClientForm');if(invoiceForm)invoiceForm.addEventListener('submit',saveInvoiceForm);
+    document.getElementById('invoiceClientId')?.addEventListener('change',syncInvoiceClientFields);
     document.getElementById('billingCatalogRows')?.addEventListener('click',handleBillingClick);
     document.getElementById('billingInvoiceRows')?.addEventListener('click',handleBillingClick);
     document.getElementById('invoiceAddLine')?.addEventListener('click',addInvoiceLine);
@@ -681,6 +741,6 @@
     if(typeof original==='function'&&!original.__faExtended){const wrapped=function(view){original.apply(this,arguments);document.querySelectorAll('.fp-view').forEach((el)=>el.classList.toggle('d-none',el.id!=='view-'+view));document.querySelectorAll('.sidebar-link').forEach((el)=>el.classList.toggle('active',el.dataset.view===view||el.id==='nav-'+view));if(view==='chat')renderChat();if(view==='facturero')renderFacturero();};wrapped.__faExtended=true;window.navigateTo=wrapped;}
     initChat();initFacturero();
   }
-  window.FinanzAssistant={submit:submitMessage,createInvoice:createInvoiceRecord,renderFacturero:renderFacturero,printInvoice:printInvoice,addInvoiceLine:addInvoiceLine,clearPending:()=>setPending(null),workspaceChanged:function(){pending=read(STORE.draft,null);renderChat();renderFacturero();}};
+  window.FinanzAssistant={submit:submitMessage,createInvoice:createInvoiceRecord,renderFacturero:renderFacturero,printInvoice:printInvoice,addInvoiceLine:addInvoiceLine,clearPending:()=>setPending(null),getInvoicesForClient:function(id){return read(STORE.invoices,[]).filter((x)=>x.clientId===id);},openInvoiceForClient:function(id){if(window.navigateTo)window.navigateTo('facturero');setTimeout(()=>{const select=document.getElementById('invoiceClientId');if(select){select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));}renderFactureroTabs('create');},60);},workspaceChanged:function(){pending=read(STORE.draft,null);renderChat();renderFacturero();}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

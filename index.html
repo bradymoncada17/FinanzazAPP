@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<meta name="theme-color" content="#08151b" media="(prefers-color-scheme: dark)"/>
+<meta name="theme-color" content="#0c1d2d" media="(prefers-color-scheme: dark)"/>
 <meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)"/>
 <title>FinanzApp Pro</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%234f46e5'/><stop offset='100%' stop-color='%232563eb'/></linearGradient></defs><rect width='32' height='32' rx='10' fill='url(%23g)'/><path d='M9 16l5 5 9-9' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/><circle cx='23' cy='9' r='3' fill='white' opacity='0.3'/></svg>"/>
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%234f46e5'/><stop offset='100%' stop-color='%232563eb'/></linearGradient></defs><rect width='180' height='180' rx='46' fill='url(%23g)'/><path d='M50 95l30 30 50-50' stroke='white' stroke-width='14' stroke-linecap='round' stroke-linejoin='round' fill='none'/><circle cx='130' cy='50' r='18' fill='white' opacity='0.3'/></svg>"/>
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/finanzapp-icon-32-v2.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/finanzapp-icon-180-v2.png"/>
 <meta name="apple-mobile-web-app-title" content="FinanzApp"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<link rel="manifest" href="manifest.json"/>
+<link rel="manifest" href="./manifest.json"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
@@ -852,18 +852,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
       <div><div class="brand-name">FinanzApp</div><div class="brand-pro">PRO</div></div>
     </a>
     <button class="btn d-lg-none" style="color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:4px 9px" id="sidebarToggleBtn"><i class="bi bi-list fs-5"></i></button>
-    <button type="button" class="fa-nav-space d-lg-none" data-space-trigger onclick="FinanceSpaces.show()" aria-label="Cambiar de espacio financiero"><i class="bi bi-grid"></i></button>
-    <div class="saldo-chips ms-3 d-none d-lg-flex">
-      <div class="saldo-chip chip-libre"><i class="bi bi-wallet-fill"></i><span style="opacity:.7;font-size:10px">Libre:</span><span class="chip-val" id="chipLibre">$0</span></div>
-      <div class="chip-sep"></div>
-      <div class="saldo-chip chip-inc"><i class="bi bi-arrow-up-circle-fill"></i><span class="chip-val" id="chipInc">$0</span></div>
-      <div class="chip-sep"></div>
-      <div class="saldo-chip chip-exp"><i class="bi bi-arrow-down-circle-fill"></i><span class="chip-val" id="chipExp">$0</span></div>
-      <div class="chip-sep"></div>
-      <div class="saldo-chip chip-sav"><i class="bi bi-piggy-bank-fill"></i><span class="chip-val" id="chipSav">$0</span></div>
-      <div class="chip-sep"></div>
-      <div class="saldo-chip chip-deu"><i class="bi bi-file-earmark-text-fill"></i><span class="chip-val" id="chipDeu">$0</span></div>
-    </div>
+    <button type="button" class="fa-nav-space d-lg-none" data-space-trigger onclick="FinanceSpaces.show()" aria-label="Ver finanzas y saldos"><i class="bi bi-grid"></i><span class="fa-nav-space-name">Finanzas</span></button>
     <div class="d-none d-lg-flex align-items-center gap-2 ms-auto">
       <div class="fp-date-chip"><i class="bi bi-calendar3"></i><span id="navDate">--</span></div>
       <button type="button" class="fa-nav-space d-none d-lg-inline-flex" data-space-trigger onclick="FinanceSpaces.show()"><i class="bi bi-grid"></i><span class="fa-nav-space-name">Mis finanzas</span></button>
@@ -889,56 +878,13 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
           <li><hr class="dropdown-divider"/></li>
           <li><a class="dropdown-item text-danger fw-bold" href="#" onclick="logout();return false"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a></li>
           <li><hr class="dropdown-divider"/></li>
-          <li><a class="dropdown-item text-danger" href="#" onclick="clearAllData();return false" style="opacity:0.5;font-size:11px"><i class="bi bi-trash3 me-2"></i>Borrar datos locales</a></li>
+          <li><a class="dropdown-item text-danger" href="#" onclick="clearAllData();return false"><i class="bi bi-trash3 me-2"></i>Limpiar mis datos financieros</a></li>
         </ul>
       </div>
       <input type="file" id="importFile" accept=".json" class="d-none" onchange="importData(event)"/>
     </div>
   </div>
 </nav>
-
-<!-- BARRA SALDO MOBILE -->
-<div class="saldo-bar-mobile d-none" id="saldoBarMobile">
-  <div class="saldo-bar-mobile__shell">
-    <div class="saldo-bar-mobile__scroll">
-      <div class="saldo-tile saldo-tile--libre">
-        <div class="saldo-tile__icon"><i class="bi bi-wallet-fill"></i></div>
-        <div class="saldo-tile__body">
-          <span class="saldo-tile__label">Libre</span>
-          <div class="saldo-tile__val" id="mChipLibre">$0</div>
-        </div>
-      </div>
-      <div class="saldo-tile saldo-tile--inc">
-        <div class="saldo-tile__icon"><i class="bi bi-arrow-up-circle-fill"></i></div>
-        <div class="saldo-tile__body">
-          <span class="saldo-tile__label">Ingresos</span>
-          <div class="saldo-tile__val" id="mChipInc">$0</div>
-        </div>
-      </div>
-      <div class="saldo-tile saldo-tile--exp">
-        <div class="saldo-tile__icon"><i class="bi bi-arrow-down-circle-fill"></i></div>
-        <div class="saldo-tile__body">
-          <span class="saldo-tile__label">Egresos</span>
-          <div class="saldo-tile__val" id="mChipExp">$0</div>
-        </div>
-      </div>
-      <div class="saldo-tile saldo-tile--sav">
-        <div class="saldo-tile__icon"><i class="bi bi-piggy-bank-fill"></i></div>
-        <div class="saldo-tile__body">
-          <span class="saldo-tile__label">Ahorros</span>
-          <div class="saldo-tile__val" id="mChipSav">$0</div>
-        </div>
-      </div>
-      <div class="saldo-tile saldo-tile--deu">
-        <div class="saldo-tile__icon"><i class="bi bi-file-earmark-text-fill"></i></div>
-        <div class="saldo-tile__body">
-          <span class="saldo-tile__label">Deudas</span>
-          <div class="saldo-tile__val" id="mChipDeu">$0</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
 
 <div class="fp-layout d-none" id="fpLayout">
   <aside class="fp-sidebar" id="fpSidebar">
@@ -1326,6 +1272,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
           <div class="fp-card"><div class="fp-card-header"><div class="fp-card-title"><i class="bi bi-shield-check-fill text-success"></i> Estado</div></div><div class="fp-card-body"><div id="syncDetailStatus"><div class="empty-state">Sin configurar</div></div></div></div>
           <div class="fp-card mt-3"><div class="fp-card-header"><div class="fp-card-title"><i class="bi bi-arrow-down-up"></i> Respaldo local</div></div><div class="fp-card-body"><div class="d-flex gap-2 flex-wrap"><button class="btn fp-btn-ghost fp-btn-sm" onclick="exportData()"><i class="bi bi-download me-1"></i>Exportar</button><button class="btn fp-btn-ghost fp-btn-sm" onclick="document.getElementById('importFile').click()"><i class="bi bi-upload me-1"></i>Importar</button></div></div></div>
           <div class="fp-card mt-3"><div class="fp-card-header"><div class="fp-card-title"><i class="bi bi-person-vcard"></i> Cuenta y almacenamiento</div></div><div class="fp-card-body"><p id="accountModeInfo" class="mb-3" style="font-size:12px;color:var(--fp-text2)">Modo activo</p><div class="d-flex gap-2 flex-wrap"><button id="btnChangeGoogleAccount" class="btn fp-btn-outline fp-btn-sm" onclick="switchGoogleAccount()"><i class="bi bi-arrow-repeat me-1"></i>Cambiar cuenta Google</button><button class="btn fp-btn-ghost fp-btn-sm text-danger" onclick="logout()"><i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión</button></div></div></div>
+          <div class="fp-card mt-3 border-danger-subtle"><div class="fp-card-header"><div class="fp-card-title text-danger"><i class="bi bi-exclamation-triangle-fill"></i> Limpiar información financiera</div></div><div class="fp-card-body"><p class="mb-3" style="font-size:12px;color:var(--fp-text2)">Borra las finanzas, movimientos, clientes, préstamos, ahorros, catálogo y comprobantes de la cuenta actualmente abierta. No elimina credenciales ni datos de otras cuentas.</p><button type="button" class="btn btn-outline-danger btn-sm" onclick="clearAllData()"><i class="bi bi-trash3 me-1"></i>Eliminar mis datos financieros</button></div></div>
         </div>
       </div>
     </div>
@@ -1413,7 +1360,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
       <section id="fa-tab-create" class="fa-tab-panel fa-billing-panel">
         <div class="fp-card"><div class="fp-card-header"><div class="fp-card-title"><i class="bi bi-file-earmark-text" style="color:var(--fp-primary)"></i> Nuevo comprobante</div></div><div class="fp-card-body">
           <form id="invoiceClientForm">
-            <div class="row g-3 mb-3"><div class="col-md-6"><label class="fp-label" for="invoiceClient">Nombre del cliente *</label><input id="invoiceClient" class="form-control fa-control" required maxlength="140" placeholder="Nombre o razón personal"/></div><div class="col-md-6"><label class="fp-label" for="invoiceClientDocument">Documento</label><input id="invoiceClientDocument" class="form-control fa-control" maxlength="80" placeholder="Opcional"/></div><div class="col-md-6"><label class="fp-label" for="invoiceClientAddress">Dirección</label><input id="invoiceClientAddress" class="form-control fa-control" maxlength="180" placeholder="Opcional"/></div><div class="col-md-6"><label class="fp-label" for="invoiceClientPhone">Teléfono</label><input id="invoiceClientPhone" class="form-control fa-control" maxlength="50" placeholder="Opcional"/></div><div class="col-md-4"><label class="fp-label" for="invoiceDate">Fecha *</label><input id="invoiceDate" type="date" class="form-control fa-control" required/></div><div class="col-md-4"><label class="fp-label" for="invoiceTax">Impuesto (%)</label><input id="invoiceTax" type="number" class="form-control fa-control" min="0" max="100" step="0.01" value="0"/></div></div>
+            <div class="row g-3 mb-3"><div class="col-12"><label class="fp-label" for="invoiceClientId">Cliente vinculado *</label><select id="invoiceClientId" class="form-select fa-control" required><option value="">Selecciona un cliente guardado o captura uno manualmente…</option><option value="__manual__">Capturar datos manualmente (sin vincular a Clientes)</option></select><small class="text-muted">Los comprobantes vinculados aparecerán en el detalle del cliente. <a href="#" onclick="navigateTo('clientes');return false">Gestionar clientes</a></small></div><div class="col-md-6"><label class="fp-label" for="invoiceClient">Nombre del cliente *</label><input id="invoiceClient" class="form-control fa-control" required maxlength="140" placeholder="Nombre o razón personal"/></div><div class="col-md-6"><label class="fp-label" for="invoiceClientDocument">Documento</label><input id="invoiceClientDocument" class="form-control fa-control" maxlength="80" placeholder="Opcional"/></div><div class="col-md-6"><label class="fp-label" for="invoiceClientAddress">Dirección</label><input id="invoiceClientAddress" class="form-control fa-control" maxlength="180" placeholder="Opcional"/></div><div class="col-md-6"><label class="fp-label" for="invoiceClientPhone">Teléfono</label><input id="invoiceClientPhone" class="form-control fa-control" maxlength="50" placeholder="Opcional"/></div><div class="col-md-4"><label class="fp-label" for="invoiceDate">Fecha *</label><input id="invoiceDate" type="date" class="form-control fa-control" required/></div><div class="col-md-4"><label class="fp-label" for="invoiceTax">Impuesto (%)</label><input id="invoiceTax" type="number" class="form-control fa-control" min="0" max="100" step="0.01" value="0"/></div></div>
             <div class="d-flex justify-content-between align-items-center mb-2"><label class="fp-label mb-0">Productos o servicios</label><button type="button" class="btn fp-btn-ghost fp-btn-sm" id="invoiceAddLine"><i class="bi bi-plus-lg"></i> Agregar línea</button></div>
             <div class="table-responsive"><table class="fp-table fa-invoice-lines"><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th><th></th></tr></thead><tbody id="invoiceLineRows"></tbody></table></div>
             <div class="fa-invoice-total"><span>Total del comprobante</span><strong id="invoiceTotal">$0</strong></div>
@@ -2331,7 +2278,6 @@ var DEFAULT_CONCEPTOS={
 function getConceptos(cat){
   try{
     var stored=localStorage.getItem(getK(KEYS.CONCEPTOS));
-    if(!stored)stored=localStorage.getItem('fp_conceptos');
     var all=stored?JSON.parse(stored):{};
     var custom=all[cat]||[];
     var defaults=DEFAULT_CONCEPTOS[cat]||[];
@@ -2343,7 +2289,6 @@ function getConceptos(cat){
 function saveConcepto(cat,concepto){
   try{
     var stored=localStorage.getItem(getK(KEYS.CONCEPTOS));
-    if(!stored)stored=localStorage.getItem('fp_conceptos');
     var all=stored?JSON.parse(stored):{};
     all[cat]=all[cat]||[];
     if(all[cat].indexOf(concepto)<0)all[cat].push(concepto);
@@ -2353,7 +2298,6 @@ function saveConcepto(cat,concepto){
 function deleteConcepto(cat,concepto){
   try{
     var stored=localStorage.getItem(getK(KEYS.CONCEPTOS));
-    if(!stored)stored=localStorage.getItem('fp_conceptos');
     var all=stored?JSON.parse(stored):{};
     all[cat]=(all[cat]||[]).filter(function(c){return c!==concepto;});
     localStorage.setItem(getK(KEYS.CONCEPTOS),JSON.stringify(all));
@@ -2368,7 +2312,7 @@ var DEFAULT_CATEGORIES_DATA=[
   {id:'cat_entretenimiento',name:'Entretenimiento',icon:'bi-controller',color:'#ec4899',concepts:['Cine','Streaming','Salidas','Viajes']},
   {id:'cat_otro',name:'Otro',icon:'bi-grid-fill',color:'#64748b',concepts:['Varios']}
 ];
-function getCatsData(){var s=localStorage.getItem(getK(KEYS.CATS_DATA));if(!s)s=localStorage.getItem(KEYS.CATS_DATA);return s?JSON.parse(s):DEFAULT_CATEGORIES_DATA;}
+function getCatsData(){var s=localStorage.getItem(getK(KEYS.CATS_DATA));return s?JSON.parse(s):DEFAULT_CATEGORIES_DATA;}
 function setCatsData(d){localStorage.setItem(getK(KEYS.CATS_DATA),JSON.stringify(d));saveToFirestore();}
 
 function renderCategorias(){
@@ -2510,51 +2454,22 @@ function updateChips(){
 //  MOBILE LAYOUT ADJUST
 // ══════════════════════════════════════════════════════
 function adjustMobileLayout(){
-  var isMobile=window.innerWidth<769;
   var main=document.getElementById('fpMain');
-  if(isMobile&&main){
-    var barH=document.getElementById('saldoBarMobile');
-    var bh=barH?barH.offsetHeight:0;
-    /* reserva solo la franja fija bajo el navbar (barra de saldos + 4px aire) */
-    main.style.paddingTop=bh>0?(bh+4)+'px':'6px';
-  } else if(main){
-    main.style.paddingTop='';
-  }
+  if(main)main.style.paddingTop='';
 }
 
 // ══════════════════════════════════════════════════════
 //  INIT DATA
 // ══════════════════════════════════════════════════════
 function initData(){
-  // Usar clave con prefijo de usuario para verificar si ya fue inicializado
+  // Las cuentas nuevas empiezan sin transacciones, deudas ni ahorros de ejemplo.
+  // Si no hay un espacio elegido todavía, no se escribe en un espacio ficticio.
+  if(window.FinanceSpaces&&!window.FinanceSpaces.activeId)return;
   if(localStorage.getItem(getK(KEYS.INIT))==='true')return;
-  // Solo para modo invitado o primer uso: cargar datos demo
-  // Usar _origLsSet si existe para no disparar Firestore durante init inicial
-  var setter = typeof _origLsSet !== 'undefined' ? function(k,d){try{localStorage.setItem(getK(k),JSON.stringify(d));}catch(e){}} : lsSet;
-  setter(KEYS.TX,[
-    {id:genId(),type:'income',description:'Salario mensual',amount:4500000,date:dMinus(0),category:'Salario'},
-    {id:genId(),type:'income',description:'Proyecto freelance',amount:800000,date:dMinus(5),category:'Freelance'},
-    {id:genId(),type:'income',description:'Salario anterior',amount:4500000,date:dMinus(35),category:'Salario'},
-    {id:genId(),type:'expense',description:'Arriendo',amount:1200000,date:dMinus(2),category:'Vivienda'},
-    {id:genId(),type:'expense',description:'Mercado',amount:380000,date:dMinus(3),category:'Alimentación'},
-    {id:genId(),type:'expense',description:'Servicios',amount:180000,date:dMinus(4),category:'Servicios Personales'},
-    {id:genId(),type:'expense',description:'Gasolina',amount:120000,date:dMinus(6),category:'Transporte'},
-  ]);
-  setter(KEYS.DEBTS,[
-    {id:genId(),creditor:'Cooperativa Financiera',description:'Crédito libre inversión',debtType:'efectivo',totalAmount:13000000,interestRate:2.1,months:48,cuota:440990,hasSeguro:false,seguroBase:0,seguroAjustes:[],hasAporte:true,aporteBase:13103,aporteAjustes:[{id:genId(),date:dMinus(0),value:13103,note:'Valor inicial'}],startDate:dMinus(90),remainingBalance:11800000,gastado:0,payments:[
-      {id:genId(),date:dMinus(60),amount:440990,interest:298000,capital:142990,aporte:13103,seguro:0,source:'libre'},
-      {id:genId(),date:dMinus(30),amount:440990,interest:294995,capital:145995,aporte:13103,seguro:0,source:'libre'}
-    ]},
-    {id:genId(),creditor:'Tarjeta Crédito',description:'Compras por cuotas',debtType:'virtual',totalAmount:1500000,interestRate:3.2,months:12,cuota:0,hasSeguro:false,seguroBase:0,seguroAjustes:[],hasAporte:false,aporteBase:0,aporteAjustes:[],startDate:dMinus(20),remainingBalance:1380000,gastado:0,payments:[
-      {id:genId(),date:dMinus(5),amount:200000,interest:52800,capital:147200,aporte:0,seguro:0,source:'libre'}
-    ]},
-  ]);
-  var d=lsGet(KEYS.DEBTS);d.forEach(function(x){if(!x.cuota||x.cuota===0)x.cuota=calcCuotaMensual(x.totalAmount,x.interestRate,x.months||12);});setter(KEYS.DEBTS,d);
-  setter(KEYS.SAV,[
-    {id:genId(),name:'Fondo de Emergencias',description:'3 meses de gastos',goal:5000000,currentBalance:2200000,transactions:[{id:genId(),type:'deposit',amount:2200000,date:dMinus(30),description:'Depósito acumulado'}]},
-    {id:genId(),name:'Vacaciones 2025',description:'Viaje a Cartagena',goal:3000000,currentBalance:850000,transactions:[{id:genId(),type:'deposit',amount:850000,date:dMinus(20),description:'Ahorro acumulado'}]},
-  ]);
-  setCatsData(DEFAULT_CATEGORIES_DATA);
+  [[KEYS.TX,[]],[KEYS.DEBTS,[]],[KEYS.SAV,[]]].forEach(function(pair){
+    if(localStorage.getItem(getK(pair[0]))===null)lsSet(pair[0],pair[1]);
+  });
+  if(localStorage.getItem(getK(KEYS.CATS_DATA))===null)setCatsData(DEFAULT_CATEGORIES_DATA);
   localStorage.setItem(getK(KEYS.INIT),'true');
 }
 
@@ -2770,6 +2685,7 @@ function renderTransactions(){
   if(!slice.length){tbody.innerHTML='<tr><td colspan="7" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>Sin transacciones</td></tr>';return;}
   tbody.innerHTML=slice.map(function(t){
     var inc=t.type==='income';
+    var invoiceLinked=!!t.origin;
     var ob=(t.origin==='debt_payment'||t.origin==='debt_payment_aporte'||t.origin==='debt_payment_seguro')?'<span class="fp-badge fp-badge-red" style="font-size:9.5px"><i class="bi bi-file-earmark-text-fill me-1"></i>'+(t.origin==='debt_payment_aporte'?'Aporte':t.origin==='debt_payment_seguro'?'Seguro':'Abono')+'</span>':t.origin==='debt_income'?'<span class="fp-badge fp-badge-green" style="font-size:9.5px"><i class="bi bi-cash-coin me-1"></i>Préstamo</span>':t.origin==='saving_move'?'<span class="fp-badge fp-badge-gold" style="font-size:9.5px"><i class="bi bi-piggy-bank-fill me-1"></i>Ahorro</span>':t.sourceType==='tarjeta'?'<span class="fp-badge fp-badge-violet" style="font-size:9.5px"><i class="bi bi-credit-card-fill me-1"></i>TC</span>':'<span class="fp-badge fp-badge-gray" style="font-size:9.5px">Manual</span>';
     var cuotasBadge = t.planCuotas && t.planCuotas.length > 0 ? '<div style="margin-top:3px"><span class="fp-badge fp-badge-blue" style="font-size:9px"><i class="bi bi-calendar-range me-1"></i>' + t.planCuotas.filter(function(c) { return !c.pagada; }).length + '/' + t.planCuotas.length + ' cuotas</span></div>' : '';
     return '<tr><td data-label="Tipo"><span class="fp-badge '+(inc?'fp-badge-green':'fp-badge-red')+'"><i class="bi bi-arrow-'+(inc?'up':'down')+'-circle me-1"></i>'+(inc?'Ingreso':'Egreso')+'</span></td>'
@@ -2778,7 +2694,7 @@ function renderTransactions(){
       +'<td data-label="Monto" class="amount-mono '+(inc?'text-success':'text-danger')+'">'+(inc?'+':'-')+fmt(t.amount)+'</td>'
       +'<td data-label="Origen">'+ob+'</td>'
       +'<td data-label="Fecha" class="text-muted" style="font-size:11px;white-space:nowrap">'+fmtDate(t.date)+'</td>'
-      +'<td class="text-end" style="white-space:nowrap">'+(t.origin?'<span style="padding:4px 7px;font-size:10px;color:var(--fp-text3)"><i class="bi bi-lock-fill"></i></span>':'<button class="btn fp-btn-ghost fp-btn-sm me-1" onclick="editTx(\''+t.id+'\')" title="Editar"><i class="bi bi-pencil"></i></button>')+'<button class="btn fp-btn-ghost fp-btn-sm text-danger" onclick="deleteTx(\''+t.id+'\')" title="Eliminar"><i class="bi bi-trash3"></i></button></td></tr>';
+      +'<td class="text-end" style="white-space:nowrap">'+(t.origin?'<span title="Movimiento vinculado; se administra desde su registro original" style="padding:4px 7px;font-size:10px;color:var(--fp-text3)"><i class="bi bi-lock-fill"></i></span>':'<button class="btn fp-btn-ghost fp-btn-sm me-1" onclick="editTx(\''+t.id+'\')" title="Editar"><i class="bi bi-pencil"></i></button>')+(invoiceLinked?'':'<button class="btn fp-btn-ghost fp-btn-sm text-danger" onclick="deleteTx(\''+t.id+'\')" title="Eliminar"><i class="bi bi-trash3"></i></button>')+'</td></tr>';
   }).join('');
 }
 
@@ -2792,6 +2708,7 @@ function txPage(dir){var pages=Math.ceil(State.txFiltered.length/State.txPageSiz
 
 function openTxModal(editId){
   rebuildCatSelects();
+  if(editId){var protectedTx=lsGet(KEYS.TX).find(function(t){return t.id===editId;});if(protectedTx&&protectedTx.origin){showToast('Este movimiento se administra desde su comprobante para conservar la conciliación.','warning');return;}}
   document.getElementById('txEditId').value=editId||'';
   document.getElementById('txDesc').value='';
   document.getElementById('txAmount').value='';
@@ -2913,6 +2830,7 @@ function saveTx(){
   if(id){
     var idx=all.findIndex(function(t){return t.id===id;});
     if(idx>=0){
+      if(all[idx].origin){showToast('Este movimiento se administra desde su comprobante para conservar la conciliación.','warning');return;}
       all[idx].description=desc;
       all[idx].amount=amt;
       all[idx].date=date.split('T')[0];
@@ -2985,7 +2903,7 @@ function saveTx(){
 }
 
 function editTx(id){openTxModal(id);}
-function deleteTx(id){if(!confirm('¿Eliminar?'))return;lsSet(KEYS.TX,lsGet(KEYS.TX).filter(function(t){return t.id!==id;}));renderTransactions();updateChips();showToast('Eliminada','warning');}
+function deleteTx(id){var tx=lsGet(KEYS.TX).find(function(t){return t.id===id;});if(tx&&tx.origin){showToast('Este movimiento forma parte del historial de un comprobante. Anula el comprobante en Facturero.','warning');return;}if(!confirm('¿Eliminar?'))return;lsSet(KEYS.TX,lsGet(KEYS.TX).filter(function(t){return t.id!==id;}));renderTransactions();updateChips();showToast('Eliminada','warning');}
 
 // ══════════════════════════════════════════════════════════
 //  CUOTAS TARJETA DE CRÉDITO
@@ -5686,6 +5604,7 @@ function saveCliente(){
   if(modalInst)modalInst.hide();
   // Actualizar selects de clientes en todos los formularios
   rebuildClienteSelect();
+  if(window.FinanzAssistant&&window.FinanzAssistant.renderFacturero)window.FinanzAssistant.renderFacturero();
   // Si hay un select de préstamos visible, seleccionar el nuevo cliente
   if(!editId){
     var ptSel=document.getElementById('ptClienteId');
@@ -5703,6 +5622,8 @@ function saveCliente(){
 function deleteCliente(id){
   var pts=getPrestamos().filter(function(p){return p.clienteId===id;});
   if(pts.length){showToast('Este cliente tiene préstamos. Elimínalos primero.','danger');return;}
+  var invoices=window.FinanzAssistant&&window.FinanzAssistant.getInvoicesForClient?window.FinanzAssistant.getInvoicesForClient(id):[];
+  if(invoices.length){showToast('Este cliente tiene comprobantes vinculados. Conserva su ficha para no perder la relación histórica.','danger');return;}
   if(!confirm('¿Eliminar cliente?'))return;
   setClientes(getClientes().filter(function(c){return c.id!==id;}));
   renderClientes();showToast('Cliente eliminado','warning');
@@ -6131,6 +6052,10 @@ function verClienteDetalle(clienteId){
       +'<div class="d-flex gap-2 mt-2">'+(pagada?'':'<button class="btn fp-btn-sm" style="font-size:11px;background:var(--fp-teal);color:#fff;border:none;border-radius:7px;padding:4px 10px" onclick="document.getElementById(\'cliDetalleOverlay\').remove();openAbonoModal(\''+pid+'\')"><i class="bi bi-cash me-1"></i>Pago</button>')+'<button class="btn fp-btn-ghost fp-btn-sm" style="font-size:11px" onclick="document.getElementById(\'cliDetalleOverlay\').remove();verDetallePrestamo(\''+pid+'\')"><i class="bi bi-eye-fill me-1"></i>Ver</button></div>'
     +'</div>';
   }).join(''):'<div class="empty-state py-3">Sin préstamos</div>';
+  var invoices=window.FinanzAssistant&&window.FinanzAssistant.getInvoicesForClient?window.FinanzAssistant.getInvoicesForClient(clienteId):[];
+  var invoiceHtml=invoices.length?invoices.slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));}).map(function(inv){
+    return '<div class="client-invoice-row"><div><strong>'+esc(inv.number||'Comprobante')+'</strong><small>'+esc(inv.date||'')+' · '+esc(inv.status||'pendiente')+'</small></div><b>'+fmt(inv.total||0)+'</b><button class="btn btn-sm fa-icon-btn" onclick="FinanzAssistant.printInvoice(\''+esc(inv.id)+'\')" title="Imprimir"><i class="bi bi-printer"></i></button></div>';
+  }).join(''):'<div class="empty-state py-3">Sin comprobantes vinculados</div>';
   var html='<div class="debt-detail-overlay" id="cliDetalleOverlay" onclick="if(event.target===this)document.getElementById(\'cliDetalleOverlay\').remove()">'
     +'<div class="debt-detail-box" style="max-width:600px">'
       +'<div class="debt-detail-header">'
@@ -6147,7 +6072,7 @@ function verClienteDetalle(clienteId){
           +'<div class="col-4"><div style="background:rgba(255,255,255,.06);border-radius:8px;padding:9px 10px"><div style="font-size:9px;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:2px">Saldo total</div><div style="font-family:JetBrains Mono,monospace;font-size:11px;font-weight:800;color:'+(totalSaldo>0?'#fca5a5':'#6ee7b7')+'">'+fmt(totalSaldo)+'</div></div></div>'
         +'</div>'
       +'</div>'
-      +'<div class="debt-detail-body">'+ptHtml+'<div class="d-flex gap-2 mt-3"><button class="btn fp-btn-primary fp-btn-sm" onclick="document.getElementById(\'cliDetalleOverlay\').remove();setTimeout(function(){openPrestamoModal()},200)"><i class="bi bi-plus-lg me-1"></i>Nuevo préstamo</button></div></div>'
+      +'<div class="debt-detail-body"><h4 class="client-detail-section-title"><i class="bi bi-cash-coin"></i> Préstamos</h4>'+ptHtml+'<h4 class="client-detail-section-title mt-4"><i class="bi bi-receipt"></i> Comprobantes ('+invoices.length+')</h4>'+invoiceHtml+'<div class="d-flex gap-2 mt-3 flex-wrap"><button class="btn fp-btn-primary fp-btn-sm" onclick="document.getElementById(\'cliDetalleOverlay\').remove();setTimeout(function(){openPrestamoModal()},200)"><i class="bi bi-plus-lg me-1"></i>Nuevo préstamo</button><button class="btn fp-btn-outline fp-btn-sm" onclick="document.getElementById(\'cliDetalleOverlay\').remove();FinanzAssistant.openInvoiceForClient(\''+esc(clienteId)+'\')"><i class="bi bi-file-earmark-plus me-1"></i>Nuevo comprobante</button></div></div>'
     +'</div>'
   +'</div>';
   var ex=document.getElementById('cliDetalleOverlay');if(ex)ex.remove();
@@ -6305,7 +6230,7 @@ function getAllUserData() {
     tarjetas: getTarjetas(),
     clientes: getClientes(),
     prestamos: getPrestamos(),
-    conceptos: (function(){try{var c=localStorage.getItem(getK(KEYS.CONCEPTOS));if(!c)c=localStorage.getItem('fp_conceptos');return c?JSON.parse(c):{};}catch(e){return{};}}()),
+    conceptos: (function(){try{var c=localStorage.getItem(getK(KEYS.CONCEPTOS));return c?JSON.parse(c):{};}catch(e){return{};}}()),
     savedAt: new Date().toISOString(),
     // Hora del servidor: Firestore la rellena al confirmar la escritura.
     // Es la fuente de verdad para saber qué dispositivo guardó más reciente.
@@ -6432,7 +6357,7 @@ function saveToFirestore() {
         return;
       }
       var data = getAllUserData();
-      docRef.set(data, { merge: true }).then(function(){
+      docRef.set(data, { mergeFields: Object.keys(data) }).then(function(){
         // Releer para fijar con precisión el timestamp que quedó confirmado
         // (evita falsos conflictos por desfase de reloj entre cliente/servidor)
         return docRef.get({ source: 'server' });
@@ -6449,10 +6374,10 @@ function saveToFirestore() {
       });
     }).catch(function(e){
       // Si la verificación falla (ej. offline momentáneo), no bloqueamos
-      // el trabajo del usuario: guardamos igual con merge:true.
+      // el trabajo del usuario: guardamos los campos actuales preservando el resto del documento.
       console.warn('No se pudo verificar conflicto antes de guardar:', e.message);
       var data = getAllUserData();
-      docRef.set(data, { merge: true }).catch(function(e2){
+      docRef.set(data, { mergeFields: Object.keys(data) }).catch(function(e2){
         console.warn('Error guardando en Firestore:', e2.message);
       });
     });
@@ -6616,7 +6541,6 @@ function initAppSession(user) {
   document.getElementById('view-login').classList.add('d-none');
   document.getElementById('mainNav').classList.remove('d-none');
   document.getElementById('fpLayout').classList.remove('d-none');
-  if (window.innerWidth <= 768) document.getElementById('saldoBarMobile').classList.remove('d-none');
   adjustMobileLayout();
   document.body.classList.remove('is-loading');
   
@@ -6810,7 +6734,7 @@ function updateSyncDetailStatus(){var el=document.getElementById('syncDetailStat
 }
 function buildSyncPayload(){
   var conceptos={};
-  try{var c=localStorage.getItem(getK(KEYS.CONCEPTOS));if(!c)c=localStorage.getItem('fp_conceptos');conceptos=c?JSON.parse(c):{};}catch(e){}
+  try{var c=localStorage.getItem(getK(KEYS.CONCEPTOS));conceptos=c?JSON.parse(c):{};}catch(e){}
   return{version:'4.1',savedAt:new Date().toISOString(),transactions:lsGet(KEYS.TX),debts:lsGet(KEYS.DEBTS),savings:lsGet(KEYS.SAV),catsData:getCatsData(),tarjetas:getTarjetas(),clientes:getClientes(),prestamos:getPrestamos(),conceptos:conceptos};
 }
 function applySyncPayload(data){if(data.transactions)lsSet(KEYS.TX,data.transactions);if(data.debts)lsSet(KEYS.DEBTS,data.debts);if(data.savings)lsSet(KEYS.SAV,data.savings);if(data.catsData)setCatsData(data.catsData);if(data.tarjetas)localStorage.setItem(getK(KEYS_TC),JSON.stringify(data.tarjetas));if(data.clientes)localStorage.setItem(getK(KEYS_CLI),JSON.stringify(data.clientes));if(data.prestamos)localStorage.setItem(getK(KEYS_PT),JSON.stringify(data.prestamos));if(data.conceptos)localStorage.setItem(getK(KEYS.CONCEPTOS),JSON.stringify(data.conceptos));localStorage.setItem(getK(KEYS.INIT),'true');}
@@ -6823,11 +6747,31 @@ async function loadFromGist(){var token=getGistToken(),gid=getGistId();if(!token
 function handleFab(){if(State.currentView==='transactions')openTxModal();else if(State.currentView==='debts')openDebtModal();else if(State.currentView==='savings')openSavingModal();else{navigateTo('transactions');setTimeout(openTxModal,300);}}
 function exportData(){var data=buildSyncPayload();var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='finanzapp-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);showToast('Exportado ✓','success');}
 function importData(e){var file=e.target.files[0];if(!file)return;var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);applySyncPayload(d);rebuildCatSelects();updateChips();showToast('Importado ✓','success');navigateTo(State.currentView);}catch(err){showToast('Error: '+err.message,'danger');};};r.readAsText(file);e.target.value='';}
-function clearAllData(){if(!confirm('¿Borrar TODOS los datos?'))return;if(!confirm('¿Seguro?'))return;Object.values(KEYS).forEach(function(k){localStorage.removeItem(k);});location.reload();}
+function clearAllData(){if(!confirm('¿Borrar toda la información financiera de la cuenta abierta?'))return;if(!confirm('Confirma una vez más: se eliminarán las finanzas, movimientos, clientes, facturas, ahorros y demás datos financieros. No se cerrará tu sesión.'))return;if(window.FinanceSpaces&&window.FinanceSpaces.clearAll){window.FinanceSpaces.clearAll();if(typeof saveToFirestore==='function')saveToFirestore();window.FinanceSpaces.show();showToast('Información financiera local eliminada. La sesión se conserva.','warning');return;}Object.values(KEYS).forEach(function(k){localStorage.removeItem(k);});location.reload();}
 function showToast(msg,type){type=type||'success';var icons={success:'check-circle-fill',danger:'x-circle-fill',warning:'exclamation-triangle-fill',info:'info-circle-fill'};var colors={success:'var(--fp-success)',danger:'var(--fp-danger)',warning:'var(--fp-gold)',info:'var(--fp-primary)'};var titles={success:'Éxito',danger:'Error',warning:'Aviso',info:'Info'};var id='t'+Date.now();var html='<div id="'+id+'" class="fp-toast show mb-2"><div class="toast-header border-0" style="background:transparent"><i class="bi bi-'+icons[type]+' me-2" style="color:'+colors[type]+'"></i><strong class="me-auto" style="font-size:12px;color:'+colors[type]+'">'+titles[type]+'</strong><button class="btn-close btn-close-sm" onclick="document.getElementById(\''+id+'\')&&document.getElementById(\''+id+'\').remove()"></button></div><div class="toast-body">'+esc(msg)+'</div></div>';var stack=document.getElementById('toastStack');if(stack)stack.insertAdjacentHTML('beforeend',html);setTimeout(function(){var el=document.getElementById(id);if(el)el.remove();},4500);}
 </script>
 <script src="./local-auth.js"></script>
 <script src="./finance-workspaces.js"></script>
 <script src="./finance-assistant.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  let reloadingForServiceWorker = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (reloadingForServiceWorker) return;
+    reloadingForServiceWorker = true;
+    window.location.reload();
+  });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (registration) {
+      registration.update().catch(function () {});
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) registration.update().catch(function () {});
+      });
+    }).catch(function (error) {
+      console.warn('[FinanzApp] No se pudo actualizar el modo instalable:', error);
+    });
+  });
+}
+</script>
 </body>
 </html>
