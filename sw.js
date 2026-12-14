@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finanzapp-v10-realtime-source-cards-20261213';
+const CACHE_NAME = 'finanzapp-v11-premium-cards-20261213';
 const CACHE_PREFIX = 'finanzapp-';
 const ASSETS = [
   './',

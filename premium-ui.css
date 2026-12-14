@@ -1228,3 +1228,271 @@ body:not(.is-loading) { background-image: none; background-color: var(--fp-bg); 
   .fp-modal .modal-dialog, .fp-modal .modal-content { min-width: 0; }
   .fp-modal .modal-body { min-width: 0; overflow-x: auto; }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   RENOVACIÓN GLOBAL DE SUPERFICIES · KPI · SALDOS · PANELES INFORMATIVOS
+   Capa transversal para Dashboard, movimientos, deuda, ahorros, clientes,
+   tarjetas, préstamos, historial, categorías, Facturero y configuración.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root {
+  --fp-bg: #f3f6f4;
+  --fp-surface2: #f8faf8;
+  --fp-border: rgba(24, 55, 48, .10);
+  --fp-border2: rgba(24, 55, 48, .16);
+  --sh: 0 2px 7px rgba(20, 48, 40, .035), 0 12px 28px rgba(20, 48, 40, .045);
+  --sh-lg: 0 18px 42px rgba(20, 48, 40, .095), 0 4px 12px rgba(20, 48, 40, .055);
+}
+
+body {
+  background-color: var(--fp-bg);
+  background-image: radial-gradient(ellipse at 4% 0%, rgba(45, 127, 98, .045), transparent 38%),
+                    radial-gradient(ellipse at 96% 5%, rgba(187, 151, 91, .04), transparent 32%);
+}
+
+/* La misma superficie premium, con brillo decorativo muy sutil y sin tocar datos. */
+.fp-card, .kpi-card, .debt-card-compact, .saving-card, .sav-acc-card,
+.cat-saldo-card, .cat-expense-card, .fa-space-entry, .fa-space-card,
+.fa-chat-card, .fa-invoice-total, .empty-state-large, .fp-cat-main-panel {
+  border-color: var(--fp-border);
+  border-radius: 20px;
+  background-color: #fff;
+  box-shadow: 0 2px 7px rgba(20, 48, 40, .035), 0 13px 31px rgba(20, 48, 40, .045);
+  transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
+}
+.fp-card {
+  position: relative;
+  background-image: radial-gradient(ellipse at 100% 0%, rgba(33, 117, 86, .045), transparent 34%),
+                    linear-gradient(145deg, #fff 0%, #fbfdfb 100%);
+}
+.fp-card::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 20px;
+  width: 42px;
+  height: 2px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, #4d9a75, #c8aa72);
+  content: "";
+  opacity: .7;
+  pointer-events: none;
+}
+.fp-card-header {
+  min-width: 0;
+  background: linear-gradient(110deg, rgba(244, 248, 245, .96), rgba(255, 255, 255, .94));
+}
+.fp-card-title { min-width: 0; color: #243b36; }
+.fp-card-title i {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border: 1px solid rgba(28, 95, 71, .08);
+  border-radius: 9px;
+  background: #edf5ef;
+  font-size: 13px;
+}
+.fp-card-body { min-width: 0; }
+.fp-card-footer { background: linear-gradient(100deg, #f7faf7, #fff); }
+.fp-card .dropdown-menu { border: 1px solid #e6ede8; border-radius: 13px; box-shadow: 0 14px 35px rgba(16, 40, 33, .13); }
+
+/* KPIs: jerarquía clara, números estables y acentos semánticos consistentes. */
+.kpi-card, .fp-card.kpi-sm {
+  --metric-accent: #31785f;
+  position: relative;
+  overflow: hidden;
+  border-radius: 19px;
+  background-image: radial-gradient(circle at 100% 0%, rgba(50, 120, 94, .075), transparent 42%),
+                    linear-gradient(145deg, #fff, #f9fbf9);
+}
+.kpi-card::before, .fp-card.kpi-sm::before {
+  position: absolute;
+  z-index: 0;
+  top: -28px;
+  right: -25px;
+  left: auto;
+  width: 92px;
+  height: 92px;
+  border: 1px solid color-mix(in srgb, var(--metric-accent) 15%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--metric-accent) 5%, transparent);
+  content: "";
+  opacity: .85;
+  pointer-events: none;
+}
+.kpi-blue, .fp-card.kpi-blue { --metric-accent: #478581; }
+.kpi-green, .fp-card.kpi-green { --metric-accent: #438365; }
+.kpi-red, .fp-card.kpi-red { --metric-accent: #b96460; }
+.kpi-gold, .kpi-orange, .fp-card.kpi-gold, .fp-card.kpi-orange { --metric-accent: #aa854b; }
+.kpi-violet, .fp-card.kpi-violet { --metric-accent: #81759a; }
+.kpi-teal, .fp-card.kpi-teal { --metric-accent: #43858a; }
+.kpi-card::after { background: linear-gradient(90deg, var(--metric-accent), color-mix(in srgb, var(--metric-accent) 40%, #d4c59b)); }
+.kpi-card .kpi-icon-wrap, .kpi-sm-icon {
+  position: relative;
+  z-index: 1;
+  border: 1px solid rgba(33, 83, 66, .07);
+  border-radius: 14px;
+  box-shadow: 0 5px 13px rgba(23, 58, 45, .045);
+}
+.kpi-card .kpi-value, .kpi-sm-val { position: relative; z-index: 1; color: #1c3732; font-variant-numeric: tabular-nums; }
+.kpi-label { position: relative; z-index: 1; color: #64766f; letter-spacing: .9px; }
+.kpi-trend { position: relative; z-index: 1; }
+.fp-card.kpi-sm { min-height: 84px; padding: 16px; border-radius: 17px; }
+.fp-card.kpi-sm .kpi-sm-icon { width: 39px; height: 39px; flex-basis: 39px; border-radius: 12px; }
+.fp-card.kpi-sm .kpi-sm-val { font-size: clamp(14px, 1.25vw, 18px); }
+
+/* Deudas, metas de ahorro y acordeones financieros. */
+.debt-card-compact, .saving-card, .sav-acc-card { overflow: hidden; }
+.debt-card-compact { --metric-accent: #b8625e; background-image: linear-gradient(145deg, #fff, #fdf9f8); }
+#view-debts .debt-card-top { height: 4px; background: linear-gradient(90deg, #b45d5a, #d5a47b, #e8d9bf); }
+.debt-card-body { padding: 19px 20px; }
+.debt-card-name { color: #273b37; font-size: 15px; }
+.debt-main-amount { font-variant-numeric: tabular-nums; }
+.fp-debt-summary {
+  border: 1px solid rgba(105, 103, 159, .14);
+  border-radius: 17px !important;
+  box-shadow: 0 8px 22px rgba(46, 52, 93, .055);
+}
+.saving-card { --metric-accent: #a9834c; background-image: radial-gradient(ellipse at 100% 0%, rgba(196, 160, 96, .10), transparent 42%), linear-gradient(145deg, #fff, #fdfbf7); }
+#view-savings .saving-card-top { height: 4px; background: linear-gradient(90deg, #9e7641, #cfad70, #e8dcc2); }
+#view-savings .saving-card-body { padding: 20px; }
+.saving-name { color: #283b36; font-size: 14px; }
+.saving-balance { color: #936e35; font-variant-numeric: tabular-nums; }
+.circ-track { stroke: rgba(75, 94, 83, .11); }
+.circ-bar { stroke: #b28a4d; }
+.circ-wrap { filter: drop-shadow(0 3px 5px rgba(142, 105, 47, .08)); }
+.sav-acc-card { border-radius: 18px; background: linear-gradient(145deg, #fff, #fbfcfa); }
+.sav-acc-header { min-height: 62px; padding: 15px 19px; border-left-width: 4px; background: linear-gradient(95deg, #fcfbf7, #fff); }
+.sav-acc-body { background: rgba(249, 251, 249, .72); }
+.history-title { margin: 10px 0 8px; color: #526a60; letter-spacing: .8px; }
+.history-title i { color: #598b70; }
+.history-item { min-width: 0; gap: 10px; padding: 9px 2px; border-bottom-color: rgba(40, 75, 60, .09); }
+.history-item > span { min-width: 0; }
+
+/* Fuentes, categorías, selectores y pequeñas fichas de saldo. */
+.cat-expense-card, .cat-saldo-item, .cat-item, .source-opt, .sb, .sb-danger, .sb-orange, .sb-success, .sb-violet, .sb-blue {
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(20, 48, 40, .035);
+}
+.cat-expense-card { padding: 14px 15px; background: linear-gradient(145deg, #fff, #fdfafa); }
+.cat-saldo-item, .cat-item { padding: 10px 13px; background: linear-gradient(110deg, #f7faf7, #fff); }
+.source-opt { min-height: 46px; padding: 10px 13px; background: #fff; }
+.source-opt.selected { box-shadow: 0 0 0 3px rgba(38, 123, 89, .09); }
+.sb, .sb-danger, .sb-orange, .sb-success, .sb-violet, .sb-blue { padding: 12px 13px; }
+#view-categorias .fp-cat-main-panel {
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--fp-border);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 96% 0%, rgba(54, 126, 95, .04), transparent 35%), #fff;
+  box-shadow: var(--sh);
+}
+#view-categorias #categoriesGrid .fp-card { height: 100%; }
+#categoriesGrid .fp-card-body { padding: 19px; }
+#categoriesGrid .fp-card-body > .d-flex:first-child > .d-flex > div:first-child {
+  width: 42px !important; height: 42px !important; border-radius: 14px !important;
+  box-shadow: 0 4px 12px rgba(26, 70, 53, .07);
+}
+.client-avatar { width: 44px; height: 44px; border: 1px solid rgba(92, 78, 145, .10); border-radius: 15px; box-shadow: 0 4px 12px rgba(74, 63, 120, .08); font-weight: 800; }
+#view-clientes #clientesList .fp-card-body { padding: 20px; }
+
+/* Tarjetas de crédito, préstamos y mini métricas de cada registro. */
+#view-tarjetas #tarjetasList > [class*="col-"] > .fp-card,
+#view-prestamos #prestamosList > [class*="col-"] > .fp-card { height: 100%; border-radius: 20px; }
+#view-tarjetas #tarjetasList .fp-card-body, #view-prestamos #prestamosList .fp-card-body { padding: 19px; }
+#view-tarjetas #tarjetasList .row.g-2.mb-2 > [class*="col-"] > div,
+#view-prestamos #prestamosList .row.g-2.mb-2 > [class*="col-"] > div {
+  min-width: 0;
+  border: 1px solid rgba(38, 76, 60, .075);
+  border-radius: 13px !important;
+  box-shadow: 0 3px 9px rgba(20, 48, 40, .035);
+}
+#view-tarjetas #tarjetasList .row.g-2.mb-2 > [class*="col-"] > div > div:last-child,
+#view-prestamos #prestamosList .row.g-2.mb-2 > [class*="col-"] > div > div:last-child { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.fp-progress { height: 8px; border: 1px solid rgba(33, 71, 55, .045); background: #edf1ee; }
+.fp-progress-bar { box-shadow: 0 1px 4px rgba(40, 99, 71, .14); }
+
+/* Tablas, listados, historial y resúmenes de los paneles informativos. */
+.fp-table { border-collapse: separate; border-spacing: 0; }
+.fp-table thead th { color: #586b64; background: linear-gradient(180deg, #f5f8f5, #eff4f0); }
+.fp-table tbody tr { transition: background-color .16s ease; }
+.fp-table tbody td { color: #344740; }
+.dash-debt-item, .dash-saving-item { transition: background-color .18s ease, padding-left .18s ease; }
+.dash-debt-item:hover, .dash-saving-item:hover { background: #f5f9f6; }
+.dash-debt-item { padding-top: 13px; padding-bottom: 13px; }
+.dash-saving-item { padding-top: 12px; padding-bottom: 12px; }
+.empty-state-large { padding: clamp(30px, 5vw, 48px) 22px; border-style: dashed; background: radial-gradient(ellipse at 50% 0%, rgba(47, 124, 90, .055), transparent 58%), #fff; }
+.empty-state-large > i { filter: drop-shadow(0 5px 9px rgba(24, 74, 52, .12)); }
+
+/* Asistente y facturero: mismos acabados y jerarquía de superficies. */
+.fa-chat-card { overflow: hidden; border-radius: 22px; box-shadow: 0 12px 35px rgba(19, 49, 42, .075); }
+.fa-chat-top { border-bottom-color: rgba(31, 70, 56, .09); }
+.fa-bubble { box-shadow: 0 4px 12px rgba(20, 54, 45, .045); }
+.fa-user .fa-bubble { background: linear-gradient(135deg, #edf6f0, #f6faf7); }
+.fa-billing-tabs { border-radius: 15px; box-shadow: 0 3px 10px rgba(20, 48, 40, .035); }
+.fa-billing-tab { min-height: 40px; }
+#view-facturero .fa-invoice-total { min-height: 58px; border-radius: 15px; background: linear-gradient(110deg, #f4f8f5, #fff); box-shadow: 0 4px 12px rgba(20, 48, 40, .04); }
+#view-facturero .fa-invoice-total strong { letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+#view-config .fp-card.border-danger-subtle { border-color: rgba(177, 85, 78, .20); background-image: linear-gradient(145deg, #fff, #fdf8f7); }
+
+/* Acciones y controles se sienten parte del mismo sistema en todos los módulos. */
+.fp-btn, .fp-btn-primary, .fp-btn-success, .fp-btn-outline, .fp-btn-ghost, .fp-btn-danger, .fp-btn-gold,
+.btn:not(.btn-close):not(.dropdown-item) { transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease; }
+.fp-btn-ghost, .fp-icon-btn, .fa-icon-btn { background-color: rgba(255, 255, 255, .88); }
+.fp-badge, .fa-pill { letter-spacing: .08px; }
+:focus-visible { scroll-margin-block: 12px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .fp-card:hover, .kpi-card:hover, .debt-card-compact:hover, .saving-card:hover, .sav-acc-card:hover,
+  .cat-saldo-card:hover, .cat-expense-card:hover, .fa-space-card:hover {
+    border-color: rgba(37, 111, 79, .19);
+    box-shadow: 0 17px 38px rgba(22, 57, 43, .085), 0 3px 10px rgba(22, 57, 43, .035);
+  }
+  .cat-expense-card:hover, .fa-space-card:hover { transform: translateY(-2px); }
+  .source-opt:hover { transform: translateX(2px); }
+}
+
+@media (max-width: 768px) {
+  .fp-card, .kpi-card, .debt-card-compact, .saving-card, .sav-acc-card,
+  .cat-saldo-card, .cat-expense-card, .fa-chat-card { border-radius: 17px; }
+  .fp-card::before { left: 15px; }
+  .fp-card-header { padding: 13px 15px; }
+  .fp-card-body { padding: 15px; }
+  .fp-card-title i { width: 25px; height: 25px; flex-basis: 25px; border-radius: 8px; }
+  .fp-card.kpi-sm { min-height: 78px; padding: 13px 12px; }
+  .fp-card.kpi-sm .kpi-sm-icon { width: 34px; height: 34px; flex-basis: 34px; }
+  .debt-card-body, #view-savings .saving-card-body { padding: 15px; }
+  .sav-acc-header { min-height: 56px; padding: 13px 14px; }
+  #view-tarjetas #tarjetasList .fp-card-body, #view-prestamos #prestamosList .fp-card-body { padding: 15px; }
+  #view-historial .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #view-historial .fp-table { display: table; min-width: 690px; }
+  #view-historial .fp-table thead { display: table-header-group; }
+  #view-historial .fp-table tbody { display: table-row-group; }
+  #view-historial .fp-table tbody tr { display: table-row; margin: 0; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none; }
+  #view-historial .fp-table tbody td { display: table-cell; padding: 10px 9px; border-bottom: 1px solid #e8eeea; }
+  #view-historial .fp-table tbody td::before { display: none; }
+}
+@media (max-width: 480px) {
+  .fp-card, .kpi-card, .debt-card-compact, .saving-card, .sav-acc-card, .cat-saldo-card { border-radius: 15px; }
+  .fp-card-header { min-height: 48px; padding: 12px 13px; }
+  .fp-card-body { padding: 13px; }
+  .fp-card-title { font-size: 11.5px; }
+  .fp-card.kpi-sm { min-height: 74px; padding: 11px 9px; }
+  .fp-card.kpi-sm .kpi-sm-val { font-size: clamp(12px, 3.5vw, 15px); }
+  .debt-card-body, #view-savings .saving-card-body { padding: 13px; }
+  .history-item { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-card, .kpi-card, .debt-card-compact, .saving-card, .sav-acc-card, .cat-saldo-card,
+  .cat-expense-card, .fa-space-card, .fa-chat-card, .source-opt, .fp-table tbody tr { transition: none !important; }
+}
+
+
+/* Capas de interacción ordenadas: menús bajo Bootstrap, diálogos/toasts arriba. */
+.fp-navbar { z-index: 1030; }
+.fp-sidebar { z-index: 1040; }
+.sidebar-overlay { z-index: 1035; }
+.fp-fab { z-index: 1033; }
+.fa-space-overlay { z-index: 2500; }
+#toastStack { z-index: 2800 !important; }
