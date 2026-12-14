@@ -6,7 +6,7 @@
   const DATA_KEYS = ['fp_tx', 'fp_debts', 'fp_sav', 'fp_init', 'fp_categories', 'fp_cats_inc', 'fp_cats_exp', 'fp_conceptos', 'fp_last_view', 'fp_tarjetas', 'fp_clientes', 'fp_prestamos', 'fp_assistant_chat', 'fp_assistant_draft', 'fp_billing_catalog', 'fp_billing_invoices', 'fp_billing_profile'];
   const RECORD_KEYS = ['fp_tx', 'fp_debts', 'fp_sav', 'fp_tarjetas', 'fp_clientes', 'fp_prestamos', 'fp_billing_catalog', 'fp_billing_invoices', 'fp_billing_profile'];
   const LEGACY_EMPTY_SPACES = new Set(['personal', 'torneo']);
-  const state = { active: '', uid: '', workspaces: [], selected: false, sessionUid: '', initialized: false, refreshTimer: null };
+  const state = { active: '', uid: '', workspaces: [], selected: false, sessionUid: '', initialized: false, refreshTimer: null, pickerWaitTimer: null };
   const originalGetK = window.getK;
 
   function userId() { return window.getUID ? window.getUID() : (localStorage.getItem('fp_user_uid') || 'guest'); }
@@ -190,6 +190,15 @@
     return { income, expense, savings, debt, free: income - expense - savings, movement: income - expense };
   }
   function renderPicker(force) {
+    const mode = localStorage.getItem('fp_user_mode');
+    const hydration = document.getElementById('fpSyncHydration');
+    if ((mode === 'auth' || mode === 'local') && hydration && !hydration.hidden) {
+      clearTimeout(state.pickerWaitTimer);
+      state.pickerWaitTimer = setTimeout(() => renderPicker(force), 120);
+      return;
+    }
+    clearTimeout(state.pickerWaitTimer);
+    state.pickerWaitTimer = null;
     let overlay = document.getElementById('financeWorkspacePicker');
     if (!overlay) { overlay = document.createElement('div'); overlay.id = 'financeWorkspacePicker'; overlay.className = 'fa-space-overlay'; document.body.appendChild(overlay); }
     const firstSetup = state.workspaces.length === 0;

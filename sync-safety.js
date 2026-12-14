@@ -6,10 +6,12 @@
   const UID_KEY = 'fp_user_uid';
   const INTENT_KEY = 'fp_auth_intent';
   const LOAD_TIMEOUT_MS = 15000;
-  const WRITE_DEBOUNCE_MS = 1200;
+  const WRITE_DEBOUNCE_MS = 300;
   let serverReady = false;
   let applyingRemote = false;
   let localDirty = false;
+  let writeInProgress = false;
+  let inFlightPayload = null;
   let syncConflict = false;
   let conflictToastShown = false;
   let changeSequence = 0;
@@ -31,7 +33,9 @@
     return { pending: 'fp_sync_pending_' + safe, baseRevision: 'fp_sync_base_revision_' + safe, baseModified: 'fp_sync_base_modified_' + safe, revision: 'fp_sync_revision_' + safe, modified: 'fp_sync_modified_' + safe };
   }
   function readNumber(key, fallback) {
-    const value = Number(localStorage.getItem(key));
+    const raw = localStorage.getItem(key);
+    if (raw === null || raw === '') return fallback;
+    const value = Number(raw);
     return Number.isFinite(value) && value >= 0 ? value : fallback;
   }
   function storeBaseline(uid, revision, modified) {
@@ -106,7 +110,7 @@
       overlay.setAttribute('aria-live', 'polite');
       document.body.appendChild(overlay);
     }
-    overlay.innerHTML = '<div class="fp-sync-hydration-card"><span class="spinner-border" aria-hidden="true"></span><strong>' + (message || 'Comprobando tus datos…') + '</strong><small>La app espera a confirmar la versión más reciente antes de habilitar cambios.</small></div>';
+    overlay.innerHTML = '<div class="fp-sync-hydration-card"><span class="spinner-border" aria-hidden="true"></span><strong>' + (message || 'Comprobando tus datos…') + '</strong><small>El selector de finanzas aparecerá cuando termine la comprobación. Después, los cambios se reciben automáticamente en vivo; no necesitas pulsar actualizar.</small></div>';
     overlay.hidden = false;
     clearTimeout(hydrationTimer);
     hydrationTimer = setTimeout(() => hideHydration(), LOAD_TIMEOUT_MS + 2000);
@@ -220,9 +224,16 @@
       if (seq !== pullSequence) return false;
       console.warn('[Sync] No se pudo verificar la nube; no se enviarán datos locales:', error);
       serverReady = false;
-      setSyncStatus('Sin conexión · cambios locales no confirmados', 'error');
+      const errorCode = String(error && error.code || '').toLowerCase();
+      const denied = errorCode.endsWith('permission-denied');
+      setSyncStatus(denied ? 'Acceso a Firestore denegado' : 'Sin conexión · cambios locales no confirmados', 'error');
       hideHydration();
-      if (typeof window.showToast === 'function') window.showToast('No se pudo comprobar Firestore. Se conserva lo local y no se subirá mientras la conexión no confirme la versión de la nube.', 'warning');
+      if (typeof window.showToast === 'function') {
+        const detail = errorCode || (error && error.message) || 'error desconocido';
+        window.showToast(denied
+          ? 'Firestore rechazó la lectura (' + detail + '). La sesión puede abrir, pero no sincronizará hasta corregir los permisos del proyecto.'
+          : 'No se pudo comprobar Firestore (' + detail + '). Se conserva lo local y no se subirá hasta confirmar la versión de la nube.', 'warning');
+      }
       // No reportar "nube vacía": el caller podría inicializar datos demo y pisar lo local.
       // Se conserva el estado local y se deja la sincronización pausada hasta reconectar.
       done(true);
@@ -239,11 +250,14 @@
     if (!uid || !window._db || localStorage.getItem(MODE_KEY) !== 'auth' || applyingRemote || !localDirty) return;
     if (!serverReady) { setSyncStatus('Sin conexión · cambios pendientes', 'error'); return; }
     if (syncConflict) return;
+    if (writeInProgress) { queueSafeWrite(WRITE_DEBOUNCE_MS); return; }
     const ref = firestoreRef(uid);
     const expectedRevision = Number(window._lastKnownSyncRevision) || 0;
     const expectedModified = Number(window._lastKnownServerModified) || 0;
     const sequenceAtStart = changeSequence;
     const payload = currentPayload();
+    writeInProgress = true;
+    inFlightPayload = payload;
     setSyncStatus('Guardando de forma segura…', 'busy');
     let committedRevision = 0;
     try {
@@ -290,19 +304,36 @@
       }
     } catch (error) {
       console.warn('[Sync] Guardado protegido cancelado:', error);
-      if (error && (error.code === 'finanzapp/sync-conflict' || /conflict|aborted|failed-precondition/i.test(String(error.code || error.message)))) {
+      const code = String(error && error.code || '').toLowerCase();
+      const codeTail = code.split('/').pop();
+      if (code === 'finanzapp/sync-conflict') {
         showConflict();
+      } else if (codeTail === 'aborted' || codeTail === 'unavailable' || codeTail === 'deadline-exceeded') {
+        // Un aborto/transitorio no demuestra que exista una edición concurrente.
+        // Releer la versión autoritativa: el reconciliador decidirá si reintenta o
+        // si de verdad avanzó una revisión distinta.
+        setSyncStatus('Revisando la versión de Firestore…', 'busy');
+        loadFromFirestoreSafe(uid, function () {}, { background: true });
       } else {
         serverReady = false;
-        setSyncStatus('Sin conexión · no sincronizado', 'error');
-        if (typeof window.showToast === 'function') window.showToast('El cambio quedó localmente pendiente. FinanzApp no lo enviará hasta comprobar que no sobrescribe otra sesión.', 'warning');
+        const denied = codeTail === 'permission-denied';
+        setSyncStatus(denied ? 'Acceso a Firestore denegado' : 'Sin conexión · no sincronizado', 'error');
+        if (typeof window.showToast === 'function') {
+          const detail = code || (error && error.message) || 'error desconocido';
+          window.showToast(denied
+            ? 'Firestore rechazó el acceso (' + detail + '). Los cambios siguen guardados localmente; revisa la sesión y las reglas de acceso del proyecto.'
+            : 'No se pudo confirmar el guardado en Firestore (' + detail + '). El cambio permanece local y se reintentará al reconectar.', 'warning');
+        }
       }
+    } finally {
+      writeInProgress = false;
+      inFlightPayload = null;
     }
   }
 
   function saveToFirestoreSafe() {
     const mode = localStorage.getItem(MODE_KEY);
-    if (applyingRemote) return;
+    if (applyingRemote || window._remoteApplying) return;
     if (typeof window.isSqlServerLocalMode === 'function' && window.isSqlServerLocalMode()) {
       if (typeof originalSaveToFirestore === 'function') originalSaveToFirestore();
       return;
@@ -320,9 +351,10 @@
 
   function subscribeToCloud(uid) {
     if (!window._db || !uid || typeof firestoreRef(uid).onSnapshot !== 'function') return;
+    if (window._firestoreListener && window._firestoreListenerUid === uid) return;
     if (window._firestoreListener) { try { window._firestoreListener(); } catch (_) {} }
     window._firestoreListener = firestoreRef(uid).onSnapshot(snapshot => {
-      if (!snapshot.exists || !snapshot.metadata || snapshot.metadata.fromCache) return;
+      if (!snapshot.exists || !snapshot.metadata || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
       const remote = snapshot.data();
       const remoteRevision = Math.max(0, Number(remote.syncRevision) || 0);
       const remoteModified = timestampMillis(remote.lastModified);
@@ -330,6 +362,16 @@
       const knownModified = Number(window._lastKnownServerModified) || 0;
       if (remoteRevision <= knownRevision && remoteModified <= knownModified) return;
       if (localDirty) {
+        // No tratar el eco de nuestra propia escritura como conflicto mientras
+        // su transacción termina de confirmar la revisión en el servidor.
+        if (writeInProgress && inFlightPayload && remoteRevision === knownRevision + 1 && comparable(inFlightPayload) === comparable(remote)) return;
+        if (comparable(currentPayload()) === comparable(remote)) {
+          storeBaseline(uid, remoteRevision, remoteModified);
+          serverReady = true;
+          clearPending(uid);
+          setSyncStatus('Sincronizado · ' + new Date().toLocaleTimeString('es-CO'), 'ok');
+          return;
+        }
         const baseline = keys(uid);
         const baseRevision = readNumber(baseline.baseRevision, knownRevision);
         const baseModified = readNumber(baseline.baseModified, knownModified);
@@ -337,8 +379,22 @@
         return;
       }
       loadFromFirestoreSafe(uid, loaded => { if (loaded) refreshCurrentView(); }, { background: true });
-    }, error => console.warn('[Sync] Listener de Firestore:', error && error.message));
+    }, error => {
+      const code = String(error && error.code || '').toLowerCase();
+      const denied = code.endsWith('permission-denied');
+      console.warn('[Sync] Listener de Firestore:', code || (error && error.message));
+      setSyncStatus(denied ? 'Acceso a Firestore denegado' : 'Sin conexión · listener detenido', 'error');
+      if (denied && typeof window.showToast === 'function' && listenerErrorUid !== uid) {
+        listenerErrorUid = uid;
+        window.showToast('Firestore rechazó la suscripción (' + code + '). Revisa la sesión y las reglas de acceso del proyecto.', 'warning');
+      }
+    });
+    window._firestoreListenerUid = uid;
   }
+  let listenerErrorUid = '';
+  // El arranque legado consulta este nombre. Apuntarlo al listener único evita
+  // que una segunda suscripción reemplace el reconciliador seguro.
+  window.subscribeToFirestore = subscribeToCloud;
 
   function maybePullCloudDataSafe() {
     if (localStorage.getItem(MODE_KEY) !== 'auth' || !window._db) return;
