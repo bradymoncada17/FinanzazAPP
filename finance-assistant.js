@@ -15,11 +15,18 @@
     catch (_) { return fallback; }
   }
   function writeRaw(name, value) {
-    try { localStorage.setItem(key(name), JSON.stringify(value)); if (window.FinanceSpaces) window.FinanceSpaces.refresh(); } catch (e) { console.warn('[FinanzApp] No se pudo guardar', name, e); }
+    try { localStorage.setItem(key(name), JSON.stringify(value)); if (window.FinanceSpaces) window.FinanceSpaces.refresh(); return true; } catch (e) { console.warn('[FinanzApp] No se pudo guardar', name, e); return false; }
+  }
+  function requestSync() {
+    if (!window.saveToFirestore) return;
+    try {
+      const result = window.saveToFirestore();
+      if (result && typeof result.catch === 'function') result.catch((e) => console.warn('[FinanzApp] No se pudo sincronizar', e));
+    } catch (e) { console.warn('[FinanzApp] No se pudo iniciar la sincronización', e); }
   }
   function write(name, value) {
-    writeRaw(name, value);
-    if (window.saveToFirestore) window.saveToFirestore();
+    if(!writeRaw(name,value))throw new Error('No se pudo guardar en este navegador. Revisa el espacio disponible e inténtalo de nuevo.');
+    requestSync();
   }
   function itemsFor(entity) {
     const map = {
@@ -37,7 +44,11 @@
       client: () => window.setClientes(rows), loan: () => window.setPrestamos(rows),
       category: () => window.setCatsData(rows), catalog: () => write(STORE.catalog, rows), invoice: () => write(STORE.invoices, rows)
     };
-    if (map[entity]) map[entity]();
+    if (map[entity]) {
+      map[entity]();
+      if (JSON.stringify(itemsFor(entity)) !== JSON.stringify(rows)) throw new Error('No se pudo guardar el cambio en este espacio. Revisa el almacenamiento disponible e inténtalo de nuevo.');
+      requestSync();
+    }
   }
   function norm(value) {
     return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9$.,\s_-]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -65,9 +76,17 @@
     if (/^(hoy|ahora)$/.test(n)) return todayLocal();
     if (/^ayer$/.test(n)) { const d = new Date(); d.setDate(d.getDate() - 1); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); }
     const iso = n.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
-    if (iso) return `${iso[1]}-${String(iso[2]).padStart(2,'0')}-${String(iso[3]).padStart(2,'0')}`;
+    if (iso) {
+      const d = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+      if (d.getFullYear() !== Number(iso[1]) || d.getMonth() !== Number(iso[2]) - 1 || d.getDate() !== Number(iso[3])) return '';
+      return `${iso[1]}-${String(iso[2]).padStart(2,'0')}-${String(iso[3]).padStart(2,'0')}`;
+    }
     const dmy = n.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b/);
-    if (dmy) return `${dmy[3]}-${String(dmy[2]).padStart(2,'0')}-${String(dmy[1]).padStart(2,'0')}`;
+    if (dmy) {
+      const d = new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+      if (d.getFullYear() !== Number(dmy[3]) || d.getMonth() !== Number(dmy[2]) - 1 || d.getDate() !== Number(dmy[1])) return '';
+      return `${dmy[3]}-${String(dmy[2]).padStart(2,'0')}-${String(dmy[1]).padStart(2,'0')}`;
+    }
     return '';
   }
   function formatMoney(value) {
@@ -77,20 +96,39 @@
   function addRecord(entity, record) {
     const rows = itemsFor(entity); rows.push(record); setItems(entity, rows);
   }
-  function currentMessages() { return read(STORE.chat, []); }
-  function saveMessages(messages) { write(STORE.chat, messages.slice(-KEEP_MESSAGES)); }
+  function currentMessages() { const messages = read(STORE.chat, []); return Array.isArray(messages) ? messages : []; }
+  function saveMessages(messages) { try { write(STORE.chat, messages.slice(-KEEP_MESSAGES)); } catch (e) { console.warn('[FinanzApp] No se pudo guardar el historial del asistente', e); } }
+  function renderChoices(body, choices, messageId, resolved) {
+    if (!Array.isArray(choices) || !choices.length) return;
+    const row = document.createElement('div'); row.className = 'fa-quick-replies';
+    choices.forEach((choice) => {
+      if (!choice || choice.value == null) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'fa-quick'; b.textContent = choice.label || String(choice.value); b.disabled = !!resolved;
+      b.addEventListener('click', () => {
+        if (b.disabled) return;
+        if (messageId) resolveChoice(messageId);
+        row.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+        safeSubmitMessage(choice.value);
+      });
+      row.appendChild(b);
+    });
+    if (row.childElementCount) body.appendChild(row);
+  }
+  function resolveChoice(messageId) {
+    const messages = currentMessages();
+    const message = messages.find((item) => item.id === messageId);
+    if (message) { message.choicesResolved = true; saveMessages(messages); }
+  }
   function appendMessage(role, text, choices) {
-    const messages = currentMessages(); messages.push({ role, text: String(text), time: Date.now() }); saveMessages(messages);
+    const message = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, role, text: String(text), time: Date.now() };
+    if (Array.isArray(choices) && choices.length) message.choices = choices.map((choice) => ({ value: String(choice.value), label: String(choice.label || choice.value) }));
+    const messages = currentMessages(); messages.push(message); saveMessages(messages);
     const box = document.getElementById('assistantMessages'); if (!box) return;
     const bubble = document.createElement('div'); bubble.className = `fa-message fa-${role}`;
     const avatar = document.createElement('div'); avatar.className = 'fa-avatar'; avatar.textContent = role === 'assistant' ? 'F' : 'Tú';
     const body = document.createElement('div'); body.className = 'fa-bubble';
     const p = document.createElement('p'); p.textContent = String(text); body.appendChild(p);
-    if (choices && choices.length) {
-      const row = document.createElement('div'); row.className = 'fa-quick-replies';
-      choices.forEach((choice) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fa-quick'; b.textContent = choice.label; b.addEventListener('click', () => submitMessage(choice.value)); row.appendChild(b); });
-      body.appendChild(row);
-    }
+    renderChoices(body, message.choices, message.id, false);
     bubble.append(avatar, body); box.appendChild(bubble); box.scrollTop = box.scrollHeight;
   }
   function renderChat() {
@@ -100,13 +138,13 @@
     const messages = currentMessages();
     if (!messages.length) {
       addMessageWithoutSave(box, 'assistant', 'Hola. Soy tu asistente financiero guiado. Puedo consultar y gestionar los apartados de la app. Para guardar o modificar algo te preguntaré los datos que falten y te mostraré un resumen antes de aplicarlo.');
-    } else messages.forEach((m) => addMessageWithoutSave(box, m.role, m.text));
+    } else messages.forEach((m) => addMessageWithoutSave(box, m.role, m.text, m.choices, m.id, m.choicesResolved));
     box.scrollTop = box.scrollHeight;
   }
-  function addMessageWithoutSave(box, role, text) {
+  function addMessageWithoutSave(box, role, text, choices, messageId, resolved) {
     const bubble = document.createElement('div'); bubble.className = `fa-message fa-${role}`;
     const avatar = document.createElement('div'); avatar.className = 'fa-avatar'; avatar.textContent = role === 'assistant' ? 'F' : 'Tú';
-    const body = document.createElement('div'); body.className = 'fa-bubble'; const p = document.createElement('p'); p.textContent = text; body.appendChild(p); bubble.append(avatar, body); box.appendChild(bubble);
+    const body = document.createElement('div'); body.className = 'fa-bubble'; const p = document.createElement('p'); p.textContent = text; body.appendChild(p); renderChoices(body, choices, messageId, resolved); bubble.append(avatar, body); box.appendChild(bubble);
   }
   function setPending(value) {
     pending = value;
@@ -146,25 +184,30 @@
   };
   function detectEntity(text) {
     const n = norm(text);
-    if (/factur|comprobante/.test(n)) return 'invoice';
-    if (/producto|servicio|catalogo/.test(n)) return 'catalog';
-    if (/ahorro|ahorros|meta de ahorro/.test(n)) return 'saving';
-    if (/deuda|deudas|acreedor/.test(n)) return 'debt';
-    if (/tarjeta|tarjetas|cupo/.test(n)) return 'card';
-    if (/cliente|clientes/.test(n)) return 'client';
-    if (/prestamo|prestamos/.test(n)) return 'loan';
-    if (/categor[ií]a|categorias/.test(n)) return 'category';
-    if (/transaccion|movimiento|gasto|egreso|ingreso|compra|pago|recibi|gaste|pague/.test(n)) return 'transaction';
+    if (/\b(dashboard|tablero|inicio|panorama general)\b/.test(n)) return 'dashboard';
+    if (/\b(historial|movimientos anteriores)\b/.test(n)) return 'history';
+    if (/\b(configuracion|sincronizacion|ajustes|preferencias)\b/.test(n)) return 'config';
+    if (/\b(acerca de|sobre la app|informacion de la app)\b/.test(n)) return 'about';
+    if (/factur|comprobante|recibo/.test(n)) return 'invoice';
+    if (/producto|servicio|catalogo|articulo/.test(n)) return 'catalog';
+    if (/ahorr|meta de ahorro|alcancia/.test(n)) return 'saving';
+    if (/deuda|acreedor|debo|deber|credito recibido/.test(n)) return 'debt';
+    if (/tarjeta|cupo|franquicia/.test(n)) return 'card';
+    if (/cliente|comprador/.test(n)) return 'client';
+    if (/prestamo|prestamos|me deben|deudor/.test(n)) return 'loan';
+    if (/categor[ií]a|categoria/.test(n)) return 'category';
+    if (/transaccion|movimiento|gasto|egreso|ingreso|compra|pago|recibi|cobre|cobro|gaste|pague|gane|dinero|plata/.test(n)) return 'transaction';
     return '';
   }
   function detectAction(text) {
     const n = norm(text);
     if (/\b(cancelar|cancela|detener|olvidalo|olvida)\b/.test(n)) return 'cancel';
+    if (/\b(cuanto|cuanta|cuantos|cuantas|cuando|donde|cual|cuales|quien|quienes|hay|tengo|tiene|quedo|resumen|balance|saldo)\b/.test(n) && !/\b(registra|registrar|anota|anotar|guarda|guardar|crea|crear|agrega|agregar|anade|anadir)\b/.test(n)) return 'query';
     if (/\b(anula|anular)\b/.test(n) && /\b(factura|comprobante)\b/.test(n)) return 'update';
     if (/\b(elimina|eliminar|borra|borrar|quita|quitar|anula|anular)\b/.test(n)) return 'delete';
     if (/\b(cambia|cambiar|modifica|modificar|edita|editar|actualiza|actualizar|corrige|corregir)\b/.test(n)) return 'update';
-    if (/\b(muestra|mostrar|ver|lista|listar|consulta|buscar|busca|resumen|cuanto|cuanta|cuantos|cuantas|abre|abrir)\b/.test(n) && !/(gaste|gasto|pague|ingresa|recibi|registra|anota)/.test(n)) return 'query';
-    if (/\b(crea|crear|agrega|agregar|anade|anadir|registra|registrar|guarda|guardar|nuevo|nueva|anota|anotar|factura|facturar|gaste|pague|compre|recibi|ingreso|me pagaron|me ingresaron)\b/.test(n)) return 'create';
+    if (/\b(muestra|mostrar|ver|ve|lista|listar|consulta|consultar|buscar|busca|abre|abrir|dime|cuentame|explicame)\b/.test(n)) return 'query';
+    if (/\b(registra|registrar|anota|anotar|guarda|guardar|crea|crear|agrega|agregar|anade|anadir|nuevo|nueva|factura|facturar|gaste|pague|compre|recibi|cobre|gane|ingreso|me pagaron|me ingresaron)\b/.test(n)) return 'create';
     return '';
   }
   function categoryChoices(type) {
@@ -202,8 +245,8 @@
     }
     if (entity === 'saving') return [
       {key:'name',label:'¿Qué nombre tendrá el ahorro?',kind:'text',required:true},
-      {key:'goal',label:'¿Cuál es la meta de ahorro? Escribe 0 si todavía no tienes una.',kind:'amount',required:true},
-      {key:'currentBalance',label:'¿Con cuánto inicia el ahorro? Escribe 0 si empieza vacío.',kind:'amount',required:true},
+      {key:'goal',label:'¿Cuál es la meta de ahorro? Escribe 0 si todavía no tienes una.',kind:'amountOrZero',required:true},
+      {key:'currentBalance',label:'¿Con cuánto inicia el ahorro? Escribe 0 si empieza vacío.',kind:'amountOrZero',required:true},
       {key:'description',label:'¿Para qué es este ahorro? Escribe omitir si no quieres agregar una descripción.',kind:'text',required:false},
       {key:'frecuencia',label:'¿Con qué frecuencia planeas ahorrar?',kind:'choice',choices:[{value:'semanal',label:'Semanal'},{value:'quincenal',label:'Quincenal'},{value:'mensual',label:'Mensual'},{value:'libre',label:'Sin frecuencia fija'}],required:true}
     ];
@@ -301,6 +344,7 @@
       return {ok:false,error:'Elige una de las opciones mostradas para evitar guardar un valor incorrecto.'};
     }
     if (field.kind === 'amount') { const v=parseAmount(input); return Number.isFinite(v) && v > 0 ? {ok:true,value:v} : {ok:false,error:'Escribe un monto mayor que cero, por ejemplo 85000.'}; }
+    if (field.kind === 'amountOrZero') { const v=parseAmount(input); return Number.isFinite(v) && v >= 0 ? {ok:true,value:v} : {ok:false,error:'Escribe un monto igual o mayor que cero.'}; }
     if (field.kind === 'number') { const v=Number(String(input).replace(',','.')); return Number.isFinite(v) && v >= 0 ? {ok:true,value:v} : {ok:false,error:'Escribe un número válido igual o mayor que cero.'}; }
     if (field.kind === 'positiveNumber') { const v=Number(String(input).replace(',','.')); return Number.isFinite(v) && v > 0 ? {ok:true,value:v} : {ok:false,error:'Escribe un número mayor que cero.'}; }
     if (field.kind === 'positiveInteger') { const v=Number(String(input).replace(',','.')); return Number.isInteger(v) && v > 0 ? {ok:true,value:v} : {ok:false,error:'Escribe una cantidad entera mayor que cero.'}; }
@@ -321,7 +365,7 @@
     const amountMatch=String(text).match(/\$?\s*(\d[\d.,]*(?:\s*(?:mil|millones?))?)/i);
     if (amountMatch) { const a=parseAmount(amountMatch[1]); if (a>0) data.amount=a; }
     if (/\bhoy\b/i.test(text)) data.date=todayLocal(); else if (/\bayer\b/i.test(text)) data.date=parseDate('ayer'); else { const d=parseDate(text); if(d)data.date=d; }
-    let desc=String(text).replace(/\b(gaste|pague|compre|recibi|me ingresaron|me pagaron|ingreso|registre|registrar|anota|anotar)\b/ig,' ');
+    let desc=String(text).replace(/\b(gaste|pague|compre|recibi|gan[eé]|me ingresaron|me pagaron|ingreso|registre|registrar|anota|anotar)\b/ig,' ');
     if (amountMatch) desc=desc.replace(amountMatch[0],' ');
     desc=desc.replace(/\b(hoy|ayer|en|por|de|un|una|el|la|mi|me)\b/ig,' ').replace(/[,.;]/g,' ').replace(/\s+/g,' ').trim();
     if (desc) data.description=desc;
@@ -375,7 +419,7 @@
   function handleCreateConfirm(answer) {
     if (/^(confirmar|si|sí|guardar|confirmar y guardar)$/i.test(norm(answer))) {
       try { commitCreate(pending.entity,pending.data); appendMessage('assistant',`Listo. Guardé ${entities[pending.entity].label} en tu cuenta y en la vista correspondiente.`); const view=entities[pending.entity].view; setPending(null); openView(view); }
-      catch(e){appendMessage('assistant',`No pude guardar el cambio: ${e.message}`);}
+      catch(e){appendMessage('assistant',`No pude guardar el cambio: ${e.message}`, [{value:'confirmar',label:'Reintentar guardado'},{value:'cancelar',label:'Cancelar'}]);}
     } else if (/^(cancelar|no)$/i.test(norm(answer))) { setPending(null); appendMessage('assistant','Cancelé el registro. No guardé cambios.'); }
     else appendMessage('assistant','Responde “confirmar” o “cancelar” para continuar.');
   }
@@ -428,11 +472,59 @@
     }
     throw new Error('Ese tipo de registro todavía no tiene una acción de alta configurada.');
   }
+  function queryTerms(query, entity) {
+    const stop=new Set(('quiero puedes por favor me mi mis el la los las un una de del en para que cuales cual cuanto cuanta cuantos cuantas mostrar muestra ver lista listar consulta consultar buscar busca dime abre abrir tengo tiene hay resumen balance saldo total monto mes mensual semana semanal semana hoy ayer este esta registrar registra registrar anotar anota crear crea agregar agrega anadir anade borrar eliminar editar modificar actualizar gasto gastos gaste gastado egreso egresos ingreso ingresos recibi recibido ingresaron pagaron pague cobre cobro gane ganancia transaccion transacciones movimiento movimientos ahorro ahorros ahorrado deuda deudas debo deben tarjeta tarjetas cliente clientes prestamo prestamos categoria categorias producto productos servicio servicios facturero factura facturas comprobante comprobantes').split(' '));
+    const entityWords={transaction:'transaccion transacciones movimiento movimientos gasto gastos gaste gastado egreso egresos ingreso ingresos recibi pague cobre cobro gane pago pagos compra compras',debt:'deuda deudas acreedor acreedores debo deben',saving:'ahorro ahorros ahorrado meta',card:'tarjeta tarjetas cupo',client:'cliente clientes',loan:'prestamo prestamos deben',category:'categoria categorias',catalog:'producto productos servicio servicios catalogo',invoice:'factura facturas comprobante comprobantes recibo recibos'};
+    (entityWords[entity]||'').split(' ').forEach((word)=>stop.add(word));
+    return norm(query).split(' ').filter((word)=>word.length>1&&!stop.has(word));
+  }
+  function recordSearchText(entity, row) {
+    const fields={transaction:[row.description,row.category,row.type==='income'?'ingreso entrada recibido':'gasto egreso salida',row.date],debt:[row.creditor,row.description,row.debtType],saving:[row.name,row.description],card:[row.nombre,row.descripcion,row.franquicia],client:[row.nombre,row.telefono,row.documento,row.direccion,row.notas],loan:[entities.loan.names(row),row.descripcion,row.fecha],category:[row.name,row.type],catalog:[row.name,row.kind,row.description],invoice:[row.number,row.client?.name,row.status,row.notes,row.date]};
+    return norm(`${entities[entity].names(row)} ${JSON.stringify(row)} ${(fields[entity]||[]).filter(Boolean).join(' ')}`);
+  }
+  function recordsForQuery(entity, query) {
+    let rows=itemsFor(entity); const n=norm(query), terms=queryTerms(query,entity);
+    if(entity==='transaction'){
+      if(/\bhoy\b/.test(n))rows=rows.filter((r)=>r.date===todayLocal());
+      else if(/\bayer\b/.test(n)){const d=new Date();d.setDate(d.getDate()-1);const yesterday=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');rows=rows.filter((r)=>r.date===yesterday);}
+      else if(/\b(esta semana|semanal)\b/.test(n)){const now=new Date(),day=(now.getDay()+6)%7;now.setDate(now.getDate()-day);const start=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');rows=rows.filter((r)=>String(r.date||'')>=start&&String(r.date||'')<=todayLocal());}
+      else if(/\b(este mes|del mes|mensual)\b/.test(n)){const month=todayLocal().slice(0,7);rows=rows.filter((r)=>String(r.date||'').startsWith(month));}
+      else if(/\b(este ano|del ano|anual)\b/.test(n)){const year=todayLocal().slice(0,4);rows=rows.filter((r)=>String(r.date||'').startsWith(year));}
+      if(/\b(gaste|gastado|gastos|egreso|egresos|pague|compre)\b/.test(n))rows=rows.filter((r)=>r.type==='expense');
+      else if(/\b(recibi|ingreso|ingresos|cobre|cobro|gane|ganancia)\b/.test(n))rows=rows.filter((r)=>r.type==='income');
+    }
+    if(terms.length)rows=rows.filter((r)=>{const text=recordSearchText(entity,r);return terms.every((term)=>text.includes(term));});
+    return rows;
+  }
+  function summarizeQuery(entity, text, rows) {
+    if(!/\b(cuanto|cuanta|cuantos|cuantas|total|saldo|balance|resumen)\b/.test(norm(text)))return false;
+    const n=norm(text);let message='';
+    if(entity==='transaction'){
+      const income=rows.filter((r)=>r.type==='income').reduce((sum,r)=>sum+Number(r.amount||0),0),expense=rows.filter((r)=>r.type==='expense').reduce((sum,r)=>sum+Number(r.amount||0),0);
+      const period=/\bhoy\b/.test(n)?'de hoy':/\bayer\b/.test(n)?'de ayer':/semana/.test(n)?'de esta semana':/mes/.test(n)?'de este mes':'del periodo consultado';
+      message=`Resumen ${period}: ingresos ${formatMoney(income)}, gastos ${formatMoney(expense)}, balance neto ${formatMoney(income-expense)} (${rows.length} movimientos).`;
+    } else if(entity==='saving'){
+      const balance=rows.reduce((sum,r)=>sum+Number(r.currentBalance||0),0),goal=rows.reduce((sum,r)=>sum+Number(r.goal||0),0);message=`Ahorros: saldo acumulado ${formatMoney(balance)}${goal?` · metas acumuladas ${formatMoney(goal)}`:''} (${rows.length} cuentas).`;
+    } else if(entity==='debt'){
+      const balance=rows.reduce((sum,r)=>sum+Number(r.remainingBalance??r.totalAmount??0),0);message=`Deudas: saldo pendiente total ${formatMoney(balance)} (${rows.length} registros).`;
+    } else if(entity==='loan'){
+      const balance=rows.reduce((sum,r)=>sum+Number(r.saldo??r.monto??0),0);message=`Préstamos: saldo por cobrar ${formatMoney(balance)} (${rows.length} registros).`;
+    } else if(entity==='card'){
+      const limit=rows.reduce((sum,r)=>sum+Number(r.cupoAprobado||0),0),used=rows.reduce((sum,r)=>sum+Number(r.cupoUsado||0),0);message=`Tarjetas: cupo aprobado ${formatMoney(limit)} · utilizado ${formatMoney(used)} · disponible ${formatMoney(Math.max(0,limit-used))} (${rows.length} tarjetas).`;
+    } else if(entity==='invoice'){
+      const total=rows.filter((r)=>r.status!=='anulada').reduce((sum,r)=>sum+Number(r.total||0),0),pendingTotal=rows.filter((r)=>r.status==='pendiente').reduce((sum,r)=>sum+Number(r.total||0),0);message=`Facturas: total vigente ${formatMoney(total)} · pendiente de pago ${formatMoney(pendingTotal)} (${rows.length} registros).`;
+    } else return false;
+    appendMessage('assistant',message);openView(entities[entity].view);return true;
+  }
   function allRecordsText(entity, query) {
-    const def=entities[entity]; let rows=itemsFor(entity); const q=norm(query||'');
-    if(q)rows=rows.filter((r)=>norm(def.names(r)+' '+JSON.stringify(r)).includes(q));
-    if(!rows.length)return `No encontré ${def.plural}${q?' que coincidan con “'+query+'”':''}.`;
-    const lines=rows.slice(0,12).map((r,i)=>`${i+1}. ${def.names(r)}${r.amount!=null?' · '+formatMoney(r.amount):r.totalAmount!=null?' · '+formatMoney(r.totalAmount):r.currentBalance!=null?' · saldo '+formatMoney(r.currentBalance):r.price!=null?' · '+formatMoney(r.price):r.monto!=null?' · '+formatMoney(r.monto):''}`);
+    const def=entities[entity], rows=recordsForQuery(entity,query), terms=queryTerms(query,entity);
+    if(summarizeQuery(entity,query,rows))return '';
+    if(!rows.length)return `No encontré ${def.plural}${terms.length?' que coincidan con “'+terms.join(' ')+'”':''}.`;
+    const lines=rows.slice(0,12).map((r,i)=>{
+      const amount=r.amount!=null?formatMoney(r.amount):r.totalAmount!=null?formatMoney(r.remainingBalance??r.totalAmount):r.currentBalance!=null?'saldo '+formatMoney(r.currentBalance):r.price!=null?formatMoney(r.price):r.monto!=null?formatMoney(r.saldo??r.monto):r.total!=null?formatMoney(r.total):'';
+      const detail=entity==='transaction'?` · ${r.type==='income'?'Ingreso':'Gasto'} · ${r.date||''} · ${r.category||''}`:entity==='invoice'?` · ${r.status||'pendiente'} · ${r.date||''}`:r.description?` · ${r.description}`:'';
+      return `${i+1}. ${def.names(r)}${amount?' · '+amount:''}${detail}`;
+    });
     appendMessage('assistant',`${def.plural[0].toUpperCase()+def.plural.slice(1)} (${rows.length}):\n${lines.join('\n')}${rows.length>12?'\n…mostrando las primeras 12.':''}`);
     openView(def.view); return '';
   }
@@ -442,9 +534,9 @@
     appendMessage('assistant',`¿Cuál ${entities[entity].label} quieres ${action==='delete'?'eliminar':'modificar'}? Escríbeme el nombre, concepto o parte de la descripción.`);
   }
   function findRecord(entity, query) {
-    const def=entities[entity], q=norm(query); if(!q)return [];
-    const tokens=q.split(' ').filter((x)=>x.length>1);
-    return itemsFor(entity).filter((r)=>{const name=norm(def.names(r));return name.includes(q)||tokens.filter((t)=>name.includes(t)).length>=Math.max(1,Math.ceil(tokens.length*.7));});
+    const q=norm(query);if(!q)return [];
+    const tokens=queryTerms(query,entity);
+    return itemsFor(entity).filter((r)=>{const text=recordSearchText(entity,r),hits=tokens.filter((t)=>text.includes(t)).length;return text.includes(q)||(tokens.length>0&&hits>=Math.max(1,Math.ceil(tokens.length*.7)));});
   }
   function handleTargetAnswer(text) {
     const matches=findRecord(pending.entity,text);
@@ -503,7 +595,7 @@
   }
   function handlePending(text) {
     const answer=norm(text);
-    if(answer==='cancelar'||answer==='cancela'){setPending(null);appendMessage('assistant','Cancelé la operación; no guardé cambios.');return;}
+    if(/^(cancelar|cancela|detener|olvidalo|olvida|salir|no continuar|descartar)$/.test(answer)){setPending(null);appendMessage('assistant','Cancelé la operación; no guardé cambios.');return;}
     if(pending.mode==='create'){
       if(pending.step==='fields')return handleFieldAnswer(text);
       if(pending.step==='confirm')return handleCreateConfirm(text);
@@ -513,7 +605,7 @@
       if(pending.step==='field')return handleUpdateField(text);
       if(pending.step==='value')return applyUpdateValue(text);
       if(pending.step==='confirm'){
-        if(/^(confirmar|si|sí|guardar|confirmar cambio)$/.test(answer)){const p=pending;try{commitUpdate(p);setPending(null);appendMessage('assistant','Cambio aplicado. Ya quedó guardado.');openView(entities[p.entity].view);}catch(e){appendMessage('assistant',`No pude modificarlo: ${e.message}`);}}
+        if(/^(confirmar|si|sí|guardar|confirmar cambio|reintentar guardado)$/.test(answer)){const p=pending;try{commitUpdate(p);setPending(null);appendMessage('assistant','Cambio aplicado. Ya quedó guardado.');openView(entities[p.entity].view);}catch(e){appendMessage('assistant',`No pude modificarlo: ${e.message}`, [{value:'confirmar',label:'Reintentar cambio'},{value:'cancelar',label:'Cancelar'}]);}}
         else appendMessage('assistant','Responde “confirmar” o “cancelar”.');return;
       }
     }
@@ -521,23 +613,30 @@
       const action=pending.action||'query';let entity=entities[answer]?answer:detectEntity(text);
       if(!entity)entity=Object.keys(entities).find((e)=>norm(entities[e].label)===answer||norm(entities[e].plural)===answer)||'';
       if(!entity){appendMessage('assistant','No identifiqué el apartado. Elige uno de los botones para continuar.',Object.keys(entities).map((e)=>({value:e,label:entities[e].plural})));return;}
-      setPending(null);routeAction(action,entity,pending.originalText||text);return;
+      const originalText=pending.originalText||text;setPending(null);routeAction(action,entity,originalText);return;
     }
     if(pending.mode==='delete'){
       if(pending.step==='target')return handleTargetAnswer(text);
       if(pending.step==='confirm'){
-        if(/^(confirmar|si|sí|eliminar|si eliminar|confirmar y eliminar)$/.test(answer)){const p=pending;try{commitDelete(p);setPending(null);appendMessage('assistant','Registro eliminado.');openView(entities[p.entity].view);}catch(e){appendMessage('assistant',`No pude eliminarlo: ${e.message}`);}}
+        if(/^(confirmar|si|sí|eliminar|si eliminar|confirmar y eliminar|reintentar eliminacion)$/.test(answer)){const p=pending;try{commitDelete(p);setPending(null);appendMessage('assistant','Registro eliminado.');openView(entities[p.entity].view);}catch(e){appendMessage('assistant',`No pude eliminarlo: ${e.message}`, [{value:'confirmar',label:'Reintentar eliminación'},{value:'cancelar',label:'Cancelar'}]);}}
         else appendMessage('assistant','Responde “confirmar” o “cancelar”.');return;
       }
     }
     if(pending.mode==='await-action'){
-      const act=answer.includes('crear')||answer.includes('nuevo')?'create':answer.includes('modificar')||answer.includes('editar')?'update':answer.includes('eliminar')?'delete':'query';
-      const ent=pending.entity;setPending(null);routeAction(act,ent,text);return;
+      const act=detectAction(text);
+      if(!['create','update','delete','query'].includes(act)){const ent=pending.entity;appendMessage('assistant',`No identifiqué la acción para ${entities[ent].plural}. Elige una opción.`,[{value:'consultar',label:'Consultar'},{value:'crear',label:'Crear'},{value:'modificar',label:'Modificar'},{value:'eliminar',label:'Eliminar'}]);return;}
+      const ent=pending.entity,originalText=pending.originalText||text;setPending(null);routeAction(act,ent,act==='create'&&ent==='transaction'?text:originalText);return;
     }
+    appendMessage('assistant','No pude recuperar el paso pendiente. Escribe “cancelar” para detenerlo, o vuelve a indicar qué quieres hacer.');
   }
   function routeAction(action,entity,text) {
+    if(['dashboard','history','config','about'].includes(entity)){
+      const views={dashboard:'dashboard',history:'historial',config:'config',about:'about'};
+      if(action==='query'){openView(views[entity]);appendMessage('assistant',`Abrí el apartado ${entity==='history'?'Historial':entity==='config'?'Configuración':entity==='about'?'Acerca de':'Dashboard'}.`);return;}
+      appendMessage('assistant','Ese apartado es de consulta y navegación. Para gestionar información, dime qué quieres hacer con transacciones, categorías, deudas, ahorros, tarjetas, clientes, préstamos o facturas.');return;
+    }
     if(action==='query'){
-      if(entity)return allRecordsText(entity,text);
+      if(entity){const response=allRecordsText(entity,text);if(response)appendMessage('assistant',response);return;}
       const tx=itemsFor('transaction'), month=todayLocal().slice(0,7), current=tx.filter((t)=>String(t.date||'').startsWith(month));
       const income=current.filter((t)=>t.type==='income').reduce((s,t)=>s+Number(t.amount||0),0), expense=current.filter((t)=>t.type==='expense').reduce((s,t)=>s+Number(t.amount||0),0);
       appendMessage('assistant',`Resumen del mes: ingresos ${formatMoney(income)}, gastos ${formatMoney(expense)}, balance ${formatMoney(income-expense)}. También puedo consultar ahorros, deudas, tarjetas, préstamos, clientes, categorías, productos/servicios y facturas.`);return;
@@ -556,13 +655,23 @@
     if(pending)return handlePending(input);
     const entity=detectEntity(input),action=detectAction(input),n=norm(input);
     if(/^(ayuda|help|hola|buenas|buenos dias|buenas tardes)$/.test(n)){
-      appendMessage('assistant','Puedes pedirme, por ejemplo: “gasté 25.000 en mercado hoy”, “crear un ahorro para vacaciones”, “mostrar mis deudas”, “modificar una tarjeta”, “crear un producto”, o “hacer una factura”. Te pediré los campos que falten, validaré respuestas y confirmarás antes de guardar.');return;
+      appendMessage('assistant','Puedo consultar, resumir, crear, modificar o eliminar transacciones, categorías, deudas, ahorros, tarjetas, clientes, préstamos, productos/servicios y facturas. También puedo abrir Dashboard, Historial y Configuración. Ejemplos: “¿cuánto gasté este mes?”, “muéstrame mis categorías”, “registra un gasto de 25.000 en mercado”, “crea un cliente”, “modifica la deuda de Banco X” o “abre el historial”. Para guardar te pediré los datos faltantes y confirmaré contigo.');return;
     }
-    if(!action&&entity){pending={mode:'await-action',entity};setPending(pending);appendMessage('assistant',`¿Qué quieres hacer con ${entities[entity].plural}?`,[{value:'consultar',label:'Consultar'},{value:'crear',label:'Crear'},{value:'modificar',label:'Modificar'},{value:'eliminar',label:'Eliminar'}]);return;}
+    if(entity&&['dashboard','history','config','about'].includes(entity)){routeAction(action||'query',entity,input);return;}
+    if(!action&&entity){pending={mode:'await-action',entity,originalText:input};setPending(pending);appendMessage('assistant',`¿Qué quieres hacer con ${entities[entity].plural}?`,[{value:'consultar',label:'Consultar'},{value:'crear',label:'Crear'},{value:'modificar',label:'Modificar'},{value:'eliminar',label:'Eliminar'}]);return;}
     if(action==='cancel'){appendMessage('assistant','No hay una operación pendiente.');return;}
     if(!entity&&action){pending={mode:'await-entity',action,originalText:input};setPending(pending);appendMessage('assistant','¿En qué apartado quieres trabajar?',Object.keys(entities).map((e)=>({value:e,label:entities[e].plural})));return;}
     if(action&&entity)return routeAction(action,entity,input);
     appendMessage('assistant','No entendí la solicitud. Dime el apartado (transacciones, deudas, ahorros, tarjetas, clientes, préstamos, categorías, facturero) y si quieres consultar, crear, modificar o eliminar. No haré cambios por una instrucción ambigua.');
+  }
+  function safeSubmitMessage(text) {
+    try { return submitMessage(text); }
+    catch(e) {
+      console.error('[FinanzApp] Error del asistente financiero',e);
+      try { appendMessage('assistant','Tuve un problema procesando esa respuesta. No confirmaré que se guardó. Inténtalo otra vez o escribe “cancelar” para detener la operación.'); }
+      catch(_) { const box=document.getElementById('assistantMessages');if(box){const p=document.createElement('p');p.textContent='Error al procesar. No confirmé el guardado; inténtalo de nuevo o cancela.';box.appendChild(p);} }
+      return false;
+    }
   }
 
   function htmlList(items, render) { return items.map(render).join(''); }
@@ -729,8 +838,8 @@
   }
   function initChat() {
     const form=document.getElementById('assistantForm');if(!form)return;
-    form.addEventListener('submit',(e)=>{e.preventDefault();const field=document.getElementById('assistantInput');const val=field.value;field.value='';submitMessage(val);});
-    document.querySelectorAll('[data-chat-command]').forEach((b)=>b.addEventListener('click',()=>submitMessage(b.dataset.chatCommand)));
+    form.addEventListener('submit',(e)=>{e.preventDefault();const field=document.getElementById('assistantInput');const val=field.value;field.value='';safeSubmitMessage(val);});
+    document.querySelectorAll('[data-chat-command]').forEach((b)=>b.addEventListener('click',()=>safeSubmitMessage(b.dataset.chatCommand)));
     const clear=document.getElementById('assistantClear');if(clear)clear.addEventListener('click',()=>{if(!confirm('¿Borrar el historial del chat? Esto no borra tus datos financieros.'))return;write(STORE.chat,[]);setPending(null);renderChat();});
     renderChat();
     if(pending){appendMessage('assistant','Retomemos la operación que quedó pendiente. Escribe “cancelar” para detenerla o responde la pregunta pendiente.');if(pending.step==='fields')askNext();}
@@ -741,6 +850,6 @@
     if(typeof original==='function'&&!original.__faExtended){const wrapped=function(view){original.apply(this,arguments);document.querySelectorAll('.fp-view').forEach((el)=>el.classList.toggle('d-none',el.id!=='view-'+view));document.querySelectorAll('.sidebar-link').forEach((el)=>el.classList.toggle('active',el.dataset.view===view||el.id==='nav-'+view));if(view==='chat')renderChat();if(view==='facturero')renderFacturero();};wrapped.__faExtended=true;window.navigateTo=wrapped;}
     initChat();initFacturero();
   }
-  window.FinanzAssistant={submit:submitMessage,createInvoice:createInvoiceRecord,renderFacturero:renderFacturero,printInvoice:printInvoice,addInvoiceLine:addInvoiceLine,clearPending:()=>setPending(null),getInvoicesForClient:function(id){return read(STORE.invoices,[]).filter((x)=>x.clientId===id);},openInvoiceForClient:function(id){if(window.navigateTo)window.navigateTo('facturero');setTimeout(()=>{const select=document.getElementById('invoiceClientId');if(select){select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));}renderFactureroTabs('create');},60);},workspaceChanged:function(){pending=read(STORE.draft,null);renderChat();renderFacturero();}};
+  window.FinanzAssistant={submit:safeSubmitMessage,createInvoice:createInvoiceRecord,renderFacturero:renderFacturero,printInvoice:printInvoice,addInvoiceLine:addInvoiceLine,clearPending:()=>setPending(null),getInvoicesForClient:function(id){return read(STORE.invoices,[]).filter((x)=>x.clientId===id);},openInvoiceForClient:function(id){if(window.navigateTo)window.navigateTo('facturero');setTimeout(()=>{const select=document.getElementById('invoiceClientId');if(select){select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));}renderFactureroTabs('create');},60);},workspaceChanged:function(){pending=read(STORE.draft,null);renderChat();renderFacturero();}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

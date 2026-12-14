@@ -946,12 +946,19 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
           </div>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-          <div class="month-filter">
-            <button class="mf-btn" onclick="changeMonth(-1)"><i class="bi bi-chevron-left"></i></button>
-            <span class="mf-label" id="mfLabel">--</span>
-            <button class="mf-btn" onclick="changeMonth(1)"><i class="bi bi-chevron-right"></i></button>
+          <div class="fp-card d-flex align-items-center gap-2 mb-0" style="padding:5px 8px;border-radius:14px;box-shadow:var(--sh-sm)">
+            <i class="bi bi-calendar3" style="color:var(--fp-primary);padding-left:5px" aria-hidden="true"></i>
+            <label class="visually-hidden" for="dashRangeFilter">Filtrar Dashboard por período</label>
+            <select class="fp-select" id="dashRangeFilter" onchange="setDashboardRange(this.value)" style="width:auto;min-width:142px;border:0;background:transparent;font-size:12px;font-weight:700;padding:6px 22px 6px 4px">
+              <option value="month">Mes elegido</option><option value="last3">Últimos 3 meses</option><option value="last6">Últimos 6 meses</option><option value="year">Este año</option><option value="all">Todo el historial</option>
+            </select>
           </div>
-          <button class="btn fp-btn-outline fp-btn-sm" onclick="resetMonth()"><i class="bi bi-calendar3"></i></button>
+          <div class="month-filter" id="dashMonthNav" aria-label="Cambiar mes">
+            <button class="mf-btn" onclick="changeMonth(-1)" title="Mes anterior" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></button>
+            <span class="mf-label" id="mfLabel">--</span>
+            <button class="mf-btn" onclick="changeMonth(1)" title="Mes siguiente" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></button>
+          </div>
+          <button class="btn fp-btn-outline fp-btn-sm" onclick="resetMonth()" title="Volver al período actual"><i class="bi bi-arrow-counterclockwise me-1"></i>Hoy</button>
           <button class="btn fp-btn-ghost fp-btn-sm" onclick="renderDashboard()" title="Refrescar"><i class="bi bi-arrow-clockwise"></i></button>
         </div>
       </div>
@@ -2135,8 +2142,12 @@ var syncAllToCloud = debouncedSyncToGist;
 //  FILTRO MES
 // ══════════════════════════════════════════════════════
 var FilterMonth={year:new Date().getFullYear(),month:new Date().getMonth()};
-function changeMonth(dir){FilterMonth.month+=dir;if(FilterMonth.month>11){FilterMonth.month=0;FilterMonth.year++;}if(FilterMonth.month<0){FilterMonth.month=11;FilterMonth.year--;}renderDashboard();}
-function resetMonth(){FilterMonth.year=new Date().getFullYear();FilterMonth.month=new Date().getMonth();renderDashboard();}
+var DashboardRange='month';
+function setDashboardRange(value){DashboardRange=['month','last3','last6','year','all'].includes(value)?value:'month';renderDashboard();}
+function dashboardRangeLabel(){if(DashboardRange==='last3')return 'Últimos 3 meses';if(DashboardRange==='last6')return 'Últimos 6 meses';if(DashboardRange==='year')return 'Este año';if(DashboardRange==='all')return 'Todo el historial';return FilterMonth.year===new Date().getFullYear()&&FilterMonth.month===new Date().getMonth()?'Este mes':getMonthLabel();}
+function filterDashboardTransactions(txs){if(DashboardRange==='month')return txs.filter(function(t){var d=new Date(String(t.date||'')+'T12:00:00');return !isNaN(d)&&d.getFullYear()===FilterMonth.year&&d.getMonth()===FilterMonth.month;});if(DashboardRange==='all')return txs.slice();var now=new Date(),from;if(DashboardRange==='year')from=new Date(now.getFullYear(),0,1);else from=new Date(now.getFullYear(),now.getMonth()-(DashboardRange==='last3'?2:5),1);var start=[from.getFullYear(),String(from.getMonth()+1).padStart(2,'0'),String(from.getDate()).padStart(2,'0')].join('-'),end=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');return txs.filter(function(t){var d=String(t.date||'');return d>=start&&d<=end;});}
+function changeMonth(dir){DashboardRange='month';var sel=document.getElementById('dashRangeFilter');if(sel)sel.value='month';FilterMonth.month+=dir;if(FilterMonth.month>11){FilterMonth.month=0;FilterMonth.year++;}if(FilterMonth.month<0){FilterMonth.month=11;FilterMonth.year--;}renderDashboard();}
+function resetMonth(){DashboardRange='month';var sel=document.getElementById('dashRangeFilter');if(sel)sel.value='month';FilterMonth.year=new Date().getFullYear();FilterMonth.month=new Date().getMonth();renderDashboard();}
 function getMonthLabel(){return new Date(FilterMonth.year,FilterMonth.month,1).toLocaleString('es-CO',{month:'long',year:'numeric'});}
 function isCurrent(){var n=new Date();return FilterMonth.year===n.getFullYear()&&FilterMonth.month===n.getMonth();}
 
@@ -2583,21 +2594,20 @@ function closeSidebar(){var sb=document.getElementById('fpSidebar');var ov=docum
 //  DASHBOARD
 // ══════════════════════════════════════════════════════
 function renderDashboard(){
+  var rangeSelect=document.getElementById('dashRangeFilter');if(rangeSelect)rangeSelect.value=DashboardRange;
+  var monthNav=document.getElementById('dashMonthNav');if(monthNav)monthNav.classList.toggle('d-none',DashboardRange!=='month');
   var mf=document.getElementById('mfLabel');if(mf)mf.textContent=getMonthLabel();
-  var dl=document.getElementById('dashMonthLabel');if(dl)dl.textContent=isCurrent()?'Este mes':getMonthLabel();
+  var periodLabel=dashboardRangeLabel(),dl=document.getElementById('dashMonthLabel');if(dl)dl.textContent=periodLabel;
   var txs=lsGet(KEYS.TX);
-  var month=txs.filter(function(t){
-    var d=new Date(t.date + 'T12:00:00');
-    return d.getFullYear()===FilterMonth.year&&d.getMonth()===FilterMonth.month;
-  });
+  var month=filterDashboardTransactions(txs);
   var income=month.filter(function(t){return t.type==='income'&&t.origin!=='tarjeta_pago'&&t.origin!=='saving_reincorp';}).reduce(function(s,t){return s+t.amount;},0);
   var expense=month.filter(function(t){return t.type==='expense';}).reduce(function(s,t){return s+t.amount;},0);
   var s=calcSaldos();
   animVal('kpiIngresos',income);animVal('kpiEgresos',expense);animVal('kpiAhorros',s.totalSav);animVal('kpiSaldoLibre',s.saldoLibre);
   var kt=document.getElementById('kpiSaldoTrend');if(kt)kt.innerHTML=s.saldoLibre>=0?'<i class="bi bi-arrow-up-circle text-success"></i> Positivo':'<i class="bi bi-arrow-down-circle text-danger"></i> Negativo';
   setTimeout(function(){document.querySelectorAll('#view-dashboard .kpi-card').forEach(function(c){if(!c.querySelector('.card-ring-deco')){var d=document.createElement('div');d.className='card-ring-deco';c.appendChild(d);}});},80);
-  var ti=document.getElementById('kpiIncTrend');if(ti)ti.textContent=isCurrent()?'Este mes':getMonthLabel();
-  var te=document.getElementById('kpiExpTrend');if(te)te.textContent=isCurrent()?'Este mes':getMonthLabel();
+  var ti=document.getElementById('kpiIncTrend');if(ti)ti.textContent=periodLabel;
+  var te=document.getElementById('kpiExpTrend');if(te)te.textContent=periodLabel;
   updateChips();renderDonutChart(month);renderLineChart();renderDashDebts();renderDashSavings();
   var bd=document.getElementById('badgeTx');if(bd)bd.textContent=lsGet(KEYS.TX).length;
   var bdeb=document.getElementById('badgeDebts');if(bdeb)bdeb.textContent=lsGet(KEYS.DEBTS).filter(function(d){return d.remainingBalance>0;}).length;
@@ -6122,6 +6132,9 @@ var firebaseConfig = {
 var _db = null; // Firestore instance
 var _firestoreListener = null; // Para desuscribir listener
 var _lastCloudPullTs = 0;
+var _remoteApplying = false;
+var _localChangeVersion = 0;
+var _savedLocalChangeVersion = 0;
 /** Marca de tiempo (ms) del último dato de Firestore que este dispositivo conoce.
  *  Se usa para detectar si otro dispositivo guardó algo más reciente antes de
  *  que este intente sobrescribir el documento entero. */
@@ -6158,6 +6171,7 @@ function onVisibilitySession() {
 }
 function maybePullCloudData() {
   if (localStorage.getItem('fp_user_mode') !== 'auth' || !_db) return;
+  if (_localChangeVersion > _savedLocalChangeVersion) return;
   var uid = localStorage.getItem('fp_user_uid');
   if (!uid) return;
   if (Date.now() - _lastCloudPullTs < 45000) return;
@@ -6175,6 +6189,51 @@ function maybePullCloudData() {
     else if (v === 'savings') renderSavings();
     else if (v === 'historial') initHistorial();
     else if (v === 'categorias') renderCategorias();
+  });
+}
+
+function refreshAfterFirestoreSync() {
+  try {
+    rebuildCatSelects(); updateChips();
+    var v = State.currentView;
+    if (v === 'dashboard') renderDashboard();
+    else if (v === 'transactions') renderTransactions();
+    else if (v === 'debts') renderDebts();
+    else if (v === 'tarjetas') renderTarjetas();
+    else if (v === 'prestamos') renderPrestamos();
+    else if (v === 'clientes') renderClientes();
+    else if (v === 'savings') renderSavings();
+    else if (v === 'historial') initHistorial();
+    else if (v === 'categorias') renderCategorias();
+    else if (v === 'facturero' && window.FinanzAssistant) window.FinanzAssistant.renderFacturero();
+    if (window.FinanceSpaces) window.FinanceSpaces.refresh();
+    if (window.FinanzAssistant) window.FinanzAssistant.workspaceChanged();
+  } catch (e) { console.warn('[Firestore] No se pudo actualizar la vista tras sincronizar:', e); }
+}
+
+function subscribeToFirestore(uid) {
+  if (!_db || !uid || localStorage.getItem('fp_user_mode') !== 'auth') return;
+  if (_firestoreListener) { _firestoreListener(); _firestoreListener = null; }
+  _firestoreListener = _db.collection('users').doc(uid).onSnapshot({ includeMetadataChanges: true }, function(doc) {
+    if (!doc.exists || (doc.metadata && (doc.metadata.hasPendingWrites || doc.metadata.fromCache))) return;
+    var data = doc.data() || {}, stamp = data.lastModified;
+    var remoteMs = stamp && typeof stamp.toMillis === 'function' ? stamp.toMillis() : 0;
+    if (remoteMs && _lastKnownServerModified && remoteMs <= _lastKnownServerModified) return;
+    if (_localChangeVersion > _savedLocalChangeVersion) {
+      if (remoteMs && (!_lastKnownServerModified || remoteMs > _lastKnownServerModified + 1500)) showSyncConflictWarning();
+      return;
+    }
+    _remoteApplying = true;
+    try { applyAllUserData(data); } finally { _remoteApplying = false; }
+    if (remoteMs) _lastKnownServerModified = remoteMs;
+    _savedLocalChangeVersion = _localChangeVersion;
+    refreshAfterFirestoreSync();
+    var status = document.getElementById('syncStatusMini');
+    if (status) status.innerHTML = '<i class="bi bi-circle-fill" style="color:#68d391;font-size:7px"></i><span>Sync en vivo: ' + new Date().toLocaleTimeString('es-CO') + '</span>';
+  }, function(error) {
+    console.warn('[Firestore] Listener en tiempo real detenido:', error && error.message);
+    var status = document.getElementById('syncStatusMini');
+    if (status) status.innerHTML = '<i class="bi bi-circle-fill" style="color:#fbbf24;font-size:7px"></i><span>Sync en vivo desconectado</span>';
   });
 }
 
@@ -6330,6 +6389,7 @@ async function loadFromSqlServer(uid, callback) {
 }
 
 function saveToFirestore() {
+  if (_remoteApplying) return;
   var mode = localStorage.getItem('fp_user_mode');
   if (isSqlServerLocalMode()) {
     if (_sqlServerLoading) return;
@@ -6354,6 +6414,7 @@ function saveToFirestore() {
   if (mode !== 'auth' || !_db) return;
   var uid = localStorage.getItem('fp_user_uid');
   if (!uid) return;
+  var changeVersion = ++_localChangeVersion;
   clearTimeout(_saveThrottle);
   _saveThrottle = setTimeout(function() {
     var docRef = _db.collection('users').doc(uid);
@@ -6384,6 +6445,7 @@ function saveToFirestore() {
         } else {
           _lastKnownServerModified = Date.now();
         }
+        _savedLocalChangeVersion = Math.max(_savedLocalChangeVersion, changeVersion);
         var el = document.getElementById('syncStatusMini');
         if (el) el.innerHTML = '<i class="bi bi-circle-fill" style="color:#68d391;font-size:7px"></i><span>Sync: ' + new Date().toLocaleTimeString('es-CO') + '</span>';
       }).catch(function(e){
@@ -6394,7 +6456,7 @@ function saveToFirestore() {
       // el trabajo del usuario: guardamos los campos actuales preservando el resto del documento.
       console.warn('No se pudo verificar conflicto antes de guardar:', e.message);
       var data = getAllUserData();
-      docRef.set(data, { mergeFields: Object.keys(data) }).catch(function(e2){
+      docRef.set(data, { mergeFields: Object.keys(data) }).then(function(){_savedLocalChangeVersion = Math.max(_savedLocalChangeVersion, changeVersion);}).catch(function(e2){
         console.warn('Error guardando en Firestore:', e2.message);
       });
     });
@@ -6437,7 +6499,9 @@ function loadFromFirestore(uid, callback) {
       } else {
         _lastKnownServerModified = Date.now();
       }
-      applyAllUserData(data);
+      _remoteApplying = true;
+      try { applyAllUserData(data); } finally { _remoteApplying = false; }
+      _savedLocalChangeVersion = _localChangeVersion;
       console.log('[Firestore] Datos cargados desde la nube ✓');
       if (callback) callback(true);
     } else {
@@ -6615,6 +6679,7 @@ function initAppSession(user) {
   if (user && mode === 'auth' && _db) {
     var uid = user.uid;
     loadFromFirestore(uid, function(loaded) {
+      subscribeToFirestore(uid);
       if (!loaded) {
         // Primera vez: cargar datos demo si no hay datos
         initData();
@@ -6730,7 +6795,7 @@ function updateSyncMiniStatus(){
   if(isSqlServerLocalMode()){el.innerHTML='<i class="bi bi-circle-fill" style="color:#68d391;font-size:7px"></i><span>Cuenta local · SQL Server</span>';return;}
   var mode=localStorage.getItem('fp_user_mode');
   if(mode==='auth'&&_db){
-    el.innerHTML='<i class="bi bi-circle-fill" style="color:#68d391;font-size:7px"></i><span>Sync automático activo ☁</span>';
+    el.innerHTML='<i class="bi bi-circle-fill" style="color:#68d391;font-size:7px"></i><span>'+(_firestoreListener?'Actualización en vivo ☁':'Sync con Firestore ☁')+'</span>';
     return;
   }
   var token=getGistToken(),gid=getGistId();
@@ -6742,7 +6807,7 @@ function updateSyncDetailStatus(){var el=document.getElementById('syncDetailStat
   if(isSqlServerLocalMode()){el.innerHTML='<div class="empty-state">Persistencia local en Microsoft SQL Server. Los datos se conservan en el volumen Docker del laboratorio; no se sincronizan automáticamente con Firestore.</div>';return;}
   var mode=localStorage.getItem('fp_user_mode');
   if(mode==='auth'&&_db){
-    el.innerHTML='<div class="d-flex flex-column gap-2"><div class="d-flex justify-content-between align-items-center p-2" style="background:var(--fp-success-lt);border-radius:8px"><span style="font-size:12.5px"><i class="bi bi-cloud-check-fill me-2 text-success"></i>Sincronización automática</span><span class="fp-badge fp-badge-green">Activa</span></div><div style="font-size:12px;color:var(--fp-text2);padding:4px 8px">Tus datos se guardan automáticamente en Firebase y están disponibles en cualquier dispositivo donde inicies sesión.</div><button class="btn fp-btn-success fp-btn-sm mt-2" onclick="forceCloudRefresh()"><i class="bi bi-cloud-download me-1"></i>Forzar actualización desde nube</button></div>';
+    el.innerHTML='<div class="d-flex flex-column gap-2"><div class="d-flex justify-content-between align-items-center p-2" style="background:var(--fp-success-lt);border-radius:8px"><span style="font-size:12.5px"><i class="bi bi-cloud-check-fill me-2 text-success"></i>Sincronización con Firestore</span><span class="fp-badge fp-badge-green">Activa</span></div><div style="font-size:12px;color:var(--fp-text2);padding:4px 8px">Con sesión de Google e internet, los cambios se guardan y se reciben en otros dispositivos en vivo. Si hay cambios simultáneos, la app protege los datos y puede pedirte recargar.</div><button class="btn fp-btn-success fp-btn-sm mt-2" onclick="forceCloudRefresh()"><i class="bi bi-cloud-download me-1"></i>Forzar actualización desde nube</button></div>';
     return;
   }
   var token=getGistToken(),gid=getGistId();

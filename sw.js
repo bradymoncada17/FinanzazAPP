@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finanzapp-v8-interface-refresh-20261213';
+const CACHE_NAME = 'finanzapp-v9-live-sync-assistant-20261213';
 const CACHE_PREFIX = 'finanzapp-';
 const ASSETS = [
   './',
