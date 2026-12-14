@@ -678,15 +678,30 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
 .saldo-item-val{transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
 
 /* CAT SALDOS */
-.cat-saldos-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(160px, 1fr));gap:12px}
-.cat-saldo-card{background:rgba(0,0,0,0.02);border:1px solid rgba(0,0,0,0.04);border-radius:16px;padding:14px;transition:all .3s ease;display:flex;flex-direction:column;justify-content:space-between;min-height:90px}
-.cat-saldo-card:hover{background:rgba(0,0,0,0.03);transform:translateY(-3px);box-shadow:0 8px 20px -10px rgba(0,0,0,0.1);border-color:rgba(59,130,246,0.1)}
-.cat-saldo-info{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;box-shadow:0 0 5px currentColor}
-.cat-name{font-size:13px;font-weight:800;color:var(--fp-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cat-saldo-values{text-align:right;margin-top:auto}
-.cat-val-libre{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:14px;line-height:1}
-.cat-val-total{font-size:10px;color:var(--fp-text3);margin-top:4px;font-weight:600}
+.category-icon-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.category-icon-choice{min-height:44px;border:1px solid var(--fp-border);border-radius:13px;background:var(--fp-surface);color:var(--fp-text2);font-size:18px;display:flex;align-items:center;justify-content:center;transition:transform .18s ease,border-color .18s ease,background .18s ease,color .18s ease}
+.category-icon-choice:hover{transform:translateY(-2px);border-color:var(--fp-primary);color:var(--fp-primary)}
+.category-icon-choice.is-selected{background:var(--fp-primary-lt);border-color:var(--fp-primary);color:var(--fp-primary);box-shadow:0 0 0 3px rgba(20,125,112,.11)}
+.category-icon-choice:focus-visible{outline:3px solid rgba(20,125,112,.35);outline-offset:2px}
+.cat-saldos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.cat-saldo-card{--source-accent:#147d70;position:relative;isolation:isolate;overflow:hidden;background:var(--fp-surface);background:linear-gradient(145deg,var(--fp-surface),color-mix(in srgb,var(--source-accent) 5%,var(--fp-surface)));border:1px solid var(--fp-border);border:1px solid color-mix(in srgb,var(--source-accent) 18%,var(--fp-border));border-radius:18px;padding:15px;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;display:flex;flex-direction:column;gap:13px;min-height:154px;box-shadow:0 7px 22px -18px rgba(15,23,42,.4)}
+.cat-saldo-card::after{content:'';position:absolute;z-index:-1;width:110px;height:110px;right:-48px;top:-54px;border-radius:50%;background:var(--fp-primary-lt);background:color-mix(in srgb,var(--source-accent) 12%,transparent)}
+.cat-saldo-card:hover{transform:translateY(-3px);box-shadow:0 14px 26px -18px color-mix(in srgb,var(--source-accent) 48%,transparent);border-color:color-mix(in srgb,var(--source-accent) 36%,var(--fp-border))}
+.cat-saldo-top{display:flex;align-items:center;gap:10px;min-width:0}
+.cat-saldo-icon{width:38px;height:38px;flex:0 0 38px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--fp-primary-lt);background:color-mix(in srgb,var(--source-accent) 13%,var(--fp-surface));color:var(--source-accent);font-size:17px}
+.cat-saldo-heading{min-width:0;flex:1}
+.cat-saldo-info{display:flex;align-items:center;gap:8px;min-width:0}
+.cat-dot{display:none}
+.cat-name{font-size:12px;font-weight:800;color:var(--fp-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-saldo-caption{font-size:9px;color:var(--fp-text3);margin-top:2px}
+.cat-saldo-pill{font-size:8px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--source-accent);background:var(--fp-primary-lt);background:color-mix(in srgb,var(--source-accent) 10%,var(--fp-surface));border-radius:99px;padding:5px 7px;white-space:nowrap}
+.cat-saldo-values{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:auto}
+.cat-saldo-label{font-size:9px;color:var(--fp-text3);font-weight:700}
+.cat-val-libre{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:17px;line-height:1.1;letter-spacing:-.35px}
+.cat-val-total{font-size:10px;color:var(--fp-text2);margin-top:2px;font-weight:700;text-align:right}
+.cat-saldo-progress{height:5px;border-radius:99px;background:var(--fp-border);background:color-mix(in srgb,var(--source-accent) 10%,var(--fp-surface));overflow:hidden}
+.cat-saldo-progress>span{display:block;height:100%;width:var(--source-progress,0%);border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--source-accent) 68%,white),var(--source-accent));transition:width .45s ease}
+@media(max-width:575px){.category-icon-picker{grid-template-columns:repeat(4,minmax(0,1fr))}.cat-saldos-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cat-saldo-card{padding:11px;min-height:146px;border-radius:16px}.cat-saldo-icon{width:34px;height:34px;flex-basis:34px}.cat-saldo-pill{font-size:7px;padding:4px 6px}.cat-val-libre{font-size:14px}.cat-saldo-caption{font-size:8px}}
 
 /* TRANSACCIONES TABLE RESPONSIVE */
 @media (max-width: 992px) {
@@ -1233,6 +1248,25 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fp-bg);color:va
           <div class="mb-3">
             <label class="fp-label">Nombre de la categoría</label>
             <input class="fp-input" id="newCatName" placeholder="Ej: Mascotas, Regalos..."/>
+          </div>
+          <div class="mb-3">
+            <label class="fp-label">Icono para identificar esta fuente</label>
+            <input type="hidden" id="newCatIcon" value="bi-tag-fill"/>
+            <div class="category-icon-picker" id="categoryIconPicker" role="group" aria-label="Elige un icono para la categoría">
+              <button type="button" class="category-icon-choice is-selected" data-cat-icon="bi-tag-fill" aria-label="Etiqueta" aria-pressed="true" title="Etiqueta" onclick="selectCategoryIcon(this)"><i class="bi bi-tag-fill"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-house-fill" aria-label="Vivienda" aria-pressed="false" title="Vivienda" onclick="selectCategoryIcon(this)"><i class="bi bi-house-fill"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-basket-fill" aria-label="Compras" aria-pressed="false" title="Compras" onclick="selectCategoryIcon(this)"><i class="bi bi-basket-fill"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-car-front-fill" aria-label="Transporte" aria-pressed="false" title="Transporte" onclick="selectCategoryIcon(this)"><i class="bi bi-car-front-fill"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-heart-pulse-fill" aria-label="Salud" aria-pressed="false" title="Salud" onclick="selectCategoryIcon(this)"><i class="bi bi-heart-pulse-fill"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-book-fill" aria-label="Educación" aria-pressed="false" title="Educación" onclick="selectCategoryIcon(this)"><i class="bi bi-book-fill"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-controller" aria-label="Entretenimiento" aria-pressed="false" title="Entretenimiento" onclick="selectCategoryIcon(this)"><i class="bi bi-controller"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-bag-fill" aria-label="Compras y negocio" aria-pressed="false" title="Compras y negocio" onclick="selectCategoryIcon(this)"><i class="bi bi-bag-fill"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-cash-coin" aria-label="Dinero" aria-pressed="false" title="Dinero" onclick="selectCategoryIcon(this)"><i class="bi bi-cash-coin"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-gift-fill" aria-label="Regalos" aria-pressed="false" title="Regalos" onclick="selectCategoryIcon(this)"><i class="bi bi-gift-fill"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-airplane-fill" aria-label="Viajes" aria-pressed="false" title="Viajes" onclick="selectCategoryIcon(this)"><i class="bi bi-airplane-fill"></i></button>
+              <button type="button" class="category-icon-choice" data-cat-icon="bi-lightning-charge-fill" aria-label="Servicios" aria-pressed="false" title="Servicios" onclick="selectCategoryIcon(this)"><i class="bi bi-lightning-charge-fill"></i></button>
+            </div>
+            <small class="text-muted d-block mt-2">El icono se verá en la categoría y en sus tarjetas de saldo por fuente.</small>
           </div>
           <div class="mb-3">
             <label class="fp-label">Color</label>
@@ -2314,6 +2348,8 @@ function deleteConcepto(cat,concepto){
     localStorage.setItem(getK(KEYS.CONCEPTOS),JSON.stringify(all));
   }catch(e){}
 }
+var CATEGORY_ICON_OPTIONS=['bi-tag-fill','bi-house-fill','bi-basket-fill','bi-car-front-fill','bi-heart-pulse-fill','bi-book-fill','bi-controller','bi-bag-fill','bi-cash-coin','bi-gift-fill','bi-airplane-fill','bi-lightning-charge-fill'];
+function selectCategoryIcon(button){var icon=button&&button.getAttribute('data-cat-icon');if(!CATEGORY_ICON_OPTIONS.includes(icon))return;var input=document.getElementById('newCatIcon');if(input)input.value=icon;var picker=document.getElementById('categoryIconPicker');if(picker)picker.querySelectorAll('[data-cat-icon]').forEach(function(item){var selected=item===button;item.classList.toggle('is-selected',selected);item.setAttribute('aria-pressed',selected?'true':'false');});}
 var DEFAULT_CATEGORIES_DATA=[
   {id:'cat_vivienda',name:'Vivienda',icon:'bi-house-fill',color:'#3b82f6',concepts:['Arriendo','Servicios','Reparaciones','Mantenimiento']},
   {id:'cat_alimentacion',name:'Alimentación',icon:'bi-basket-fill',color:'#10b981',concepts:['Supermercado','Restaurantes','Snacks','Domicilios']},
@@ -2340,8 +2376,8 @@ function renderCategorias(){
       +'</div></div><button class="btn fp-btn-primary fp-btn-sm w-100" onclick="openCatConceptsModal(\''+cat.id+'\')"><i class="bi bi-plus-lg me-1"></i> Gestionar Conceptos</button></div></div></div>';
   }).join('');
 }
-function openNewCatModal(){document.getElementById('newCatName').value='';document.getElementById('newCatColor').value='#3b82f6';new bootstrap.Modal(document.getElementById('modalNewCat')).show();}
-function saveNewCat(){var name=document.getElementById('newCatName').value;var color=document.getElementById('newCatColor').value;if(!name.trim())return;var cats=getCatsData();cats.push({id:genId(),name:name.trim(),icon:'bi-tag-fill',color:color,concepts:[]});setCatsData(cats);bootstrap.Modal.getInstance(document.getElementById('modalNewCat')).hide();renderCategorias();rebuildCatSelects();showToast('Categoría creada ✓','success');}
+function openNewCatModal(){document.getElementById('newCatName').value='';document.getElementById('newCatColor').value='#3b82f6';var first=document.querySelector('#categoryIconPicker [data-cat-icon="bi-tag-fill"]');if(first)selectCategoryIcon(first);new bootstrap.Modal(document.getElementById('modalNewCat')).show();}
+function saveNewCat(){var name=document.getElementById('newCatName').value;var color=document.getElementById('newCatColor').value;var icon=document.getElementById('newCatIcon').value;if(!name.trim())return;if(!CATEGORY_ICON_OPTIONS.includes(icon))icon='bi-tag-fill';var cats=getCatsData();cats.push({id:genId(),name:name.trim(),icon:icon,color:color,concepts:[]});setCatsData(cats);bootstrap.Modal.getInstance(document.getElementById('modalNewCat')).hide();renderCategorias();rebuildCatSelects();showToast('Categoría creada ✓','success');}
 function deleteCategory(id){if(!confirm('¿Eliminar esta categoría?'))return;var cats=getCatsData().filter(function(c){return c.id!==id;});setCatsData(cats);renderCategorias();rebuildCatSelects();showToast('Categoría eliminada','warning');}
 function openCatConceptsModal(id){var cat=getCatsData().find(function(c){return c.id===id;});if(!cat)return;document.getElementById('catConceptsId').value=id;document.getElementById('modalCatConceptsTitle').textContent='Conceptos: '+cat.name;document.getElementById('newConceptName').value='';renderCatConceptsList(cat);new bootstrap.Modal(document.getElementById('modalCatConcepts')).show();}
 function renderCatConceptsList(cat){var list=document.getElementById('catConceptsList');if(!list)return;var concepts=cat.concepts||[];list.innerHTML=concepts.length?concepts.map(function(c){return '<div class="fp-badge fp-badge-blue d-flex align-items-center gap-2 py-2 px-3"><span>'+esc(c)+'</span><i class="bi bi-trash3 text-danger cursor-pointer" onclick="removeConceptFromModal(\''+cat.id+'\',\''+esc(c)+'\')"></i></div>';}).join(''):'<div class="text-center w-100 py-3 text-muted">No hay conceptos aún</div>';}
@@ -2672,14 +2708,20 @@ function renderTransactions(){
   var csEl=document.getElementById('catSaldosList');
   if(csEl){
     if(!catSaldos.length){
-      csEl.innerHTML='<div class="empty-state">Sin ingresos</div>';
+      csEl.innerHTML='<div class="empty-state"><i class="bi bi-wallet2 d-block mb-2" style="font-size:1.5rem"></i>Cuando registres ingresos por categoría, aquí verás el saldo disponible de cada fuente.</div>';
     } else {
+      var categoryData=getCatsData();
+      var categoryMeta=Array.isArray(categoryData)?categoryData:[];
       csEl.innerHTML='<div class="cat-saldos-grid">' + catSaldos.map(function(item){
-        var color=CAT_COLORS[item.cat]||'#94a3b8';
-        return '<div class="cat-saldo-card">'
-          +'<div class="cat-saldo-info"><span class="cat-dot" style="background:'+color+'"></span><span class="cat-name">'+esc(item.cat)+'</span></div>'
-          +'<div class="cat-saldo-values"><div class="cat-val-libre '+(item.libre>=0?'text-success':'text-danger')+'">'+fmt(item.libre)+'</div>'
-          +'<div class="cat-val-total">'+fmt(item.totalInc)+'</div></div></div>';
+        var meta=categoryMeta.find(function(cat){return cat.name===item.cat;})||{};
+        var color=/^#[0-9a-f]{6}$/i.test(meta.color||'')?meta.color:(CAT_COLORS[item.cat]||'#147d70');
+        var icon=/^bi-[a-z0-9-]+$/.test(meta.icon||'')?meta.icon:'bi-tag-fill';
+        var availablePct=item.totalInc>0?Math.max(0,Math.min(100,(item.libre/item.totalInc)*100)):0;
+        return '<article class="cat-saldo-card" style="--source-accent:'+color+';--source-progress:'+availablePct.toFixed(1)+'%">'
+          +'<div class="cat-saldo-top"><div class="cat-saldo-icon"><i class="bi '+icon+'" aria-hidden="true"></i></div><div class="cat-saldo-heading"><div class="cat-saldo-info"><span class="cat-name">'+esc(item.cat)+'</span></div><div class="cat-saldo-caption">Fuente de dinero</div></div><span class="cat-saldo-pill">Saldo</span></div>'
+          +'<div class="cat-saldo-values"><div><div class="cat-saldo-label">Disponible</div><div class="cat-val-libre '+(item.libre>=0?'text-success':'text-danger')+'">'+fmt(item.libre)+'</div></div>'
+          +'<div><div class="cat-saldo-label text-end">Ingresos asignados</div><div class="cat-val-total">'+fmt(item.totalInc)+'</div></div></div>'
+          +'<div class="cat-saldo-progress" role="progressbar" aria-label="Proporción disponible en '+esc(item.cat)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(availablePct)+'"><span></span></div></article>';
       }).join('') + '</div>';
     }
   }
@@ -6131,6 +6173,7 @@ var firebaseConfig = {
 
 var _db = null; // Firestore instance
 var _firestoreListener = null; // Para desuscribir listener
+var _firestoreListenerUid = '';
 var _lastCloudPullTs = 0;
 var _remoteApplying = false;
 var _localChangeVersion = 0;
@@ -6211,10 +6254,18 @@ function refreshAfterFirestoreSync() {
   } catch (e) { console.warn('[Firestore] No se pudo actualizar la vista tras sincronizar:', e); }
 }
 
+function unsubscribeFromFirestore() {
+  if (_firestoreListener) { try { _firestoreListener(); } catch (e) {} }
+  _firestoreListener = null;
+  _firestoreListenerUid = '';
+}
+
 function subscribeToFirestore(uid) {
-  if (!_db || !uid || localStorage.getItem('fp_user_mode') !== 'auth') return;
-  if (_firestoreListener) { _firestoreListener(); _firestoreListener = null; }
+  if (!_db || !uid || localStorage.getItem('fp_user_mode') !== 'auth' || localStorage.getItem('fp_user_uid') !== uid) return;
+  if (_firestoreListener && _firestoreListenerUid === uid) return;
+  unsubscribeFromFirestore();
   _firestoreListener = _db.collection('users').doc(uid).onSnapshot({ includeMetadataChanges: true }, function(doc) {
+    if (localStorage.getItem('fp_user_mode') !== 'auth' || localStorage.getItem('fp_user_uid') !== uid) { unsubscribeFromFirestore(); return; }
     if (!doc.exists || (doc.metadata && (doc.metadata.hasPendingWrites || doc.metadata.fromCache))) return;
     var data = doc.data() || {}, stamp = data.lastModified;
     var remoteMs = stamp && typeof stamp.toMillis === 'function' ? stamp.toMillis() : 0;
@@ -6235,6 +6286,7 @@ function subscribeToFirestore(uid) {
     var status = document.getElementById('syncStatusMini');
     if (status) status.innerHTML = '<i class="bi bi-circle-fill" style="color:#fbbf24;font-size:7px"></i><span>Sync en vivo desconectado</span>';
   });
+  _firestoreListenerUid = uid;
 }
 
 function isSqlServerDockerMode() {
@@ -6405,8 +6457,9 @@ function saveToFirestore() {
     return;
   }
   if (mode === 'local') return;
-  // Si hay Gist configurado, usar Gist (funciona para todos los modos)
-  if (localStorage.getItem(KEYS.GIST_TOKEN)) {
+  // Una sesión Google siempre debe guardar en Firestore para mantener el listener en vivo.
+  // Gist queda como alternativa para sesiones que no están autenticadas con Google.
+  if (mode !== 'auth' && localStorage.getItem(KEYS.GIST_TOKEN)) {
     debouncedSyncToGist();
     return;
   }
@@ -6527,6 +6580,7 @@ function loginWithGoogle(forceSelectAccount) {
     showToast("Error: Firebase no cargado. Revisa tu conexión.", "danger");
     return;
   }
+  unsubscribeFromFirestore();
   localStorage.setItem('fp_auth_intent', 'online');
   localStorage.removeItem('fp_user_mode');
   localStorage.removeItem('fp_user_uid');
@@ -6563,6 +6617,7 @@ function switchGoogleAccount() {
     return;
   }
   var auth = firebase.auth();
+  unsubscribeFromFirestore();
   
   // Limpiar estados locales primero
   localStorage.setItem('fp_auth_intent', 'online');
@@ -6588,6 +6643,7 @@ function loginGuest() {
     showToast('En Docker debes usar una cuenta local SQL o continuar con Google.', 'info');
     return;
   }
+  unsubscribeFromFirestore();
   localStorage.setItem('fp_auth_intent', 'guest');
   localStorage.setItem('fp_user_mode', 'guest');
   localStorage.setItem('fp_user_uid', 'local_guest');
@@ -6601,7 +6657,7 @@ function logout() {
     return;
   }
   // Desuscribir listener de Firestore si existe
-  if (_firestoreListener) { _firestoreListener(); _firestoreListener = null; }
+  unsubscribeFromFirestore();
   localStorage.setItem('fp_auth_intent', 'choose');
   localStorage.removeItem('fp_user_mode');
   localStorage.removeItem('fp_user_uid');
@@ -6722,6 +6778,7 @@ function setupAuthObserver() {
     firebase.auth().onAuthStateChanged(async function(user) {
       var intent = localStorage.getItem('fp_auth_intent');
       if (intent === 'local' || intent === 'choose' || intent === 'guest') {
+        unsubscribeFromFirestore();
         if (intent === 'guest' && localStorage.getItem('fp_user_mode') === 'guest') {
           initAppSession(null);
         } else if (intent === 'choose') {
@@ -6739,6 +6796,7 @@ function setupAuthObserver() {
         return;
       }
       if (user) {
+        if (_firestoreListenerUid && _firestoreListenerUid !== user.uid) unsubscribeFromFirestore();
         if (checkIdleSessionExpired()) {
           firebase.auth().signOut();
           showToast('Sesión cerrada por inactividad prolongada. Vuelve a iniciar sesión.', 'info');
@@ -6762,6 +6820,7 @@ function setupAuthObserver() {
         touchSessionActivity();
         initAppSession(user);
       } else {
+        unsubscribeFromFirestore();
         if (localStorage.getItem('fp_user_mode') === 'guest' && localStorage.getItem('fp_user_uid') === 'local_guest') {
           initAppSession(null);
           return;

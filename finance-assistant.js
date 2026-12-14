@@ -7,6 +7,14 @@
     catalog: 'fp_billing_catalog', invoices: 'fp_billing_invoices', profile: 'fp_billing_profile'
   };
   const KEEP_MESSAGES = 80;
+  const CATEGORY_ICONS = [
+    { value:'bi-tag-fill', label:'Etiqueta' }, { value:'bi-house-fill', label:'Vivienda' },
+    { value:'bi-basket-fill', label:'Compras' }, { value:'bi-car-front-fill', label:'Transporte' },
+    { value:'bi-heart-pulse-fill', label:'Salud' }, { value:'bi-book-fill', label:'Educación' },
+    { value:'bi-controller', label:'Entretenimiento' }, { value:'bi-bag-fill', label:'Negocio' },
+    { value:'bi-cash-coin', label:'Dinero' }, { value:'bi-gift-fill', label:'Regalos' },
+    { value:'bi-airplane-fill', label:'Viajes' }, { value:'bi-lightning-charge-fill', label:'Servicios' }
+  ];
   let pending = read(STORE.draft, null);
 
   function key(name) { return window.getK ? window.getK(name) : name; }
@@ -283,6 +291,7 @@
     if (entity === 'category') return [
       {key:'name',label:'¿Cómo se llamará la categoría?',kind:'text',required:true},
       {key:'type',label:'¿La categoría será para ingresos o gastos?',kind:'choice',choices:[{value:'income',label:'Ingresos'},{value:'expense',label:'Gastos'}],required:true},
+      {key:'icon',label:'¿Qué icono quieres para identificar esta fuente?',kind:'choice',choices:CATEGORY_ICONS,required:true},
       {key:'color',label:'¿Qué color hexadecimal tendrá? Escribe omitir para usar el color por defecto.',kind:'color',required:false}
     ];
     if (entity === 'catalog') return [
@@ -463,7 +472,7 @@
       const loan={id:window.genId(),clienteId:client.id,monto:amount,saldo:amount,tasa:rate,cuotas:months,frecuencia:frequency,cuotaFija:Math.round(cuota),fecha:d.fecha,descripcion:d.descripcion||'',planPagos:plan,abonos:[]};
       addRecord('loan',loan);addRecord('transaction',{id:window.genId(),type:'expense',description:'Préstamo a '+client.nombre+(loan.descripcion?' — '+loan.descripcion:''),amount,date:d.fecha,category:'Otro',origin:'prestamo_salida',prestamoId:loan.id,sourceCat:null,sourceType,sourceSavingId});if(window.renderPrestamos)window.renderPrestamos();if(window.updateChips)window.updateChips();return;
     }
-    if(entity==='category') { addRecord('category',{id:window.genId(),name:d.name.trim(),type:d.type,icon:'bi-tag-fill',color:d.color||'#177f71',concepts:[]});if(window.renderCategorias)window.renderCategorias();if(window.rebuildCatSelects)window.rebuildCatSelects();return; }
+    if(entity==='category') { const icon=CATEGORY_ICONS.some((item)=>item.value===d.icon)?d.icon:'bi-tag-fill';addRecord('category',{id:window.genId(),name:d.name.trim(),type:d.type,icon,color:d.color||'#177f71',concepts:[]});if(window.renderCategorias)window.renderCategorias();if(window.rebuildCatSelects)window.rebuildCatSelects();return; }
     if(entity==='catalog') { const now=Date.now();addRecord('catalog',{id:window.genId(),name:d.name.trim(),kind:d.kind,price:Number(d.price),description:d.description||'',createdAt:new Date(now).toISOString()});renderFacturero();return; }
     if(entity==='invoice') {
       const item=itemsFor('catalog').find((x)=>x.id===d.invoiceItem);if(!item)throw new Error('El producto o servicio elegido ya no existe.');
